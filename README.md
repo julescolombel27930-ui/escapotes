@@ -4,7 +4,9 @@ La carte du monde d'une bande de potes : pays visités en rouge, projets en bleu
 
 C'est une app web installable : elle a son icône, s'ouvre en plein écran et marche sans réseau.
 
-**L'app : https://julescolombel27930-ui.github.io/escapotes/** (une fois l'étape 1 faite)
+**L'app : https://julescolombel27930-ui.github.io/escapotes/**
+
+Les étapes 1 et 2 sont déjà faites pour cette bande. Elles servent à refaire l'installation ailleurs.
 
 ## 1. Mettre l'app en ligne
 
@@ -22,7 +24,7 @@ GitHub héberge les fichiers, pas les données. Sans cette étape, l'app marche 
 2. Ouvrir **Firestore Database**, puis **Créer une base de données**. Choisir un emplacement en Europe et le mode **production**.
 3. Dans l'onglet **Règles**, remplacer tout le texte par le contenu de [`firestore.rules`](firestore.rules), puis **Publier**.
 4. Dans les **paramètres du projet**, section **Vos applications**, ajouter une application **Web** (`</>`). Firebase affiche un bloc `firebaseConfig`.
-5. Copier ce bloc dans [`js/config.js`](js/config.js), à la place de `null`.
+5. Copier ce bloc dans [`js/config.js`](js/config.js), à la place de celui qui s'y trouve.
 
 Les valeurs de `firebaseConfig` ne sont pas secrètes. Ce qui protège les données, c'est le code de la bande : 16 signes tirés au hasard, jamais enregistrés dans ce dépôt. **Toute personne qui a le lien d'invitation peut voir et modifier la carte et les comptes.**
 
