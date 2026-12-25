@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Il faut connaître le code secret d'une bande (16 signes) pour lire ou écrire dedans.
+    // Personne ne peut demander la liste des bandes : tout le reste est refusé.
+    match /bandes/{code}/{collection}/{id} {
+      function bande() {
+        return code.matches('^[A-HJ-NP-Z2-9]{16}$')
+          && collection in ['membres', 'voyages', 'depenses', 'prix', 'lieux'];
+      }
+      allow read, delete: if bande();
+      allow create, update: if bande() && id.size() < 60 && request.resource.data.size() < 60;
+    }
+  }
+}
