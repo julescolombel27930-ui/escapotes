@@ -8,3 +8,7 @@
 /* iPhone sans bouton : rien sous la barre du bas ni sous l'encoche */
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 @media(max-width:860px){#nav{bottom:max(12px,env(safe-area-inset-bottom))}#toast{bottom:calc(80px + max(12px,env(safe-area-inset-bottom)))}}
+#bmsg{width:100%;font:inherit;font-size:16px;line-height:1.45;border:0;border-radius:16px;background:var(--field);color:inherit;padding:14px 16px;resize:none}
+#pays .flotte{display:flex;gap:10px}
+/* Téléphone couché : les boutons de la carte passent en ligne, sans toucher « Surprends-nous » */
+@media(max-height:480px){.outils{grid-auto-flow:column}}

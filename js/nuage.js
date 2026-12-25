@@ -7,7 +7,7 @@ let outils={},fs=null,invite=null,enCours=false;
 // Le code est gardé deux fois : certains iPhone recopient les cookies de Safari vers l'app installée, pas le reste
 const lireCode=()=>{let c='';try{c=localStorage.getItem(CLE)||''}catch{}if(!c)c=(document.cookie.match(/(?:^|; )bande=([A-Z0-9]{16})/)||[])[1]||'';return propre(c)};
 const garder=c=>{try{localStorage.setItem(CLE,c)}catch{}document.cookie='bande='+c+';max-age=31536000;path='+location.pathname.replace(/[^/]*$/,'')+';samesite=lax'+(location.protocol==='https:'?';secure':'')};
-const propre=t=>{const m=String(t||'').toUpperCase().replace(/^.*BANDE-/s,'').replace(/[\s-]/g,'');return m.length===16&&[...m].every(x=>ALPHA.includes(x))&&cle(m)===m[15]?m:''};
+const propre=t=>{const s=String(t||'').toUpperCase(),nu=x=>x.replace(/[\s-]/g,''),bon=m=>m.length===16&&[...m].every(x=>ALPHA.includes(x))&&cle(m)===m[15],apres=s.split('BANDE-').slice(1).map(x=>nu(x).slice(0,16));return[...apres,nu(s),...(s.match(/\b[A-Z2-9]{4}(?:[\s-]?[A-Z2-9]{4}){3}\b/g)||[]).map(nu)].find(bon)||''};
 // Le 16e signe vérifie les autres : une faute de frappe est vue tout de suite au lieu d'ouvrir une bande vide
 const cle=c=>{let n=0;for(let i=0;i<15;i++)n=(n*7+ALPHA.indexOf(c[i])+1)%31;return ALPHA[n]};
 const joli=c=>c.match(/.{4}/g).join('-');
@@ -36,7 +36,15 @@ async function taux(){const mets=x=>{for(const d in TAUX){const v=x.t[d];if(d!==
  if(vieux?.vu===new Date().toDateString())return;try{const r=await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.min.json');if(!r.ok)return;const j=await r.json();if(!j?.eur||!/^\d{4}-\d\d-\d\d$/.test(j.date||''))return;const t={};for(const d in TAUX){const v=j.eur[d.toLowerCase()];if(typeof v==='number'&&v>0&&v<TAUX[d]*20&&v>TAUX[d]/20)t[d]=+v.toPrecision(4)}const x={t,le:j.date,vu:new Date().toDateString()};mets(x);localStorage.setItem('escapotes-taux',JSON.stringify(x))}catch{}}
 
 async function copier(t,m){try{await navigator.clipboard.writeText(t);toast(m);return true}catch{return false}}
-async function inviter(){const c=lireCode();if(!c)return outils.ouvreDlg(cfg?'bienvenue':'etat',{});const url=lienDe(c);if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Escapotes',text:'Rejoins notre bande sur Escapotes :',url});return}catch(e){if(e?.name==='AbortError')return}}outils.ouvreDlg('lien',{})}
+const message=c=>`Rejoins notre bande sur Escapotes !
+
+1. Ouvre ce lien dans Safari (iPhone) ou Chrome (Android) :
+${lienDe(c)}
+2. Touche « Je ne suis pas dans la liste » et mets ton prénom.
+3. Touche « Installer » en haut pour avoir l’icône sur ton téléphone.
+
+Si l’app te demande un code : ${joli(c)}`;
+function inviter(){outils.ouvreDlg(lireCode()?'lien':cfg?'bienvenue':'etat',{})}
 async function installer(){if(invite){const i=invite;invite=null;i.prompt();const r=await i.userChoice.catch(()=>null);if(r?.outcome!=='accepted')invite=i;boutons();return}outils.ouvreDlg('installer',{})}
 let etatB='';
 function boutons(){const groupe=!!(cfg&&lireCode()),i=installee(),cleB=groupe+'|'+i+'|'+!!invite;if(cleB===etatB)return;etatB=cleB;
@@ -60,11 +68,16 @@ self.NUAGE={cfg,propre,joli,nouveau,
    init(d){d.querySelector('#bneuve').onclick=()=>{const c=nouveau(),avant=JSON.parse(JSON.stringify(Store.d));fermeDlg();connecter(c);
      // Ce qui était noté en solo passe dans la nouvelle bande
      const f=()=>{if(Store.mode!=='groupe')return;Store.subs.splice(Store.subs.indexOf(f),1);for(const k of COLS)for(const id in avant[k])Store.set(k,id,avant[k][id])};Store.on(f)}},
-   ok(d){const c=propre(d.querySelector('#bcode').value);if(!c)return err(d,'Ce code n’est pas bon. Vérifie les 16 lettres et chiffres, ou colle le lien entier.');setTimeout(()=>connecter(c))}},
+   ok(d){const c=propre(d.querySelector('#bcode').value);if(!c)return err(d,'Ce code n’est pas bon. Vérifie les 16 lettres et chiffres, ou colle le message entier.');setTimeout(()=>connecter(c))}},
   rejoindre:{html:()=>`<h2>Rejoindre cette bande ?</h2><p>Tu es déjà dans une autre bande. Tu vas la quitter sur ce téléphone. Pour y revenir plus tard, garde son code : <b class="code">${joli(lireCode())}</b></p>${fin('Rejoindre')}`,ok(d,{c}){garder(c);location.reload()}},
-  lien:{html:()=>`<h2>Inviter mes potes</h2><p>Envoie ce lien dans votre groupe. Attention : toute personne qui l’a peut voir et modifier votre carte et vos comptes.</p><label class="champ">Lien d’invitation<input type="text" id="blien" readonly value="${lienDe(lireCode())}"></label><p>Code de la bande : <b class="code">${joli(lireCode())}</b></p>${fin('Copier le lien')}`,
-   ok(d){const i=d.querySelector('#blien');copier(i.value,'Lien copié').then(ok=>{if(!ok){i.focus();i.select();err(d,'Copie impossible ici : sélectionne le lien à la main.')}});return false}},
+  lien:{html:()=>`<h2>Inviter mes potes</h2><p>Envoie ce message dans votre groupe. Il contient le lien, le code et les étapes pour installer l’app.</p><textarea id="bmsg" readonly rows="9" aria-label="Message d’invitation">${message(lireCode())}</textarea><p>Code de la bande<br><b class="code">${joli(lireCode())}</b></p><p class="petit">Toute personne qui a ce message peut voir et modifier votre carte et vos comptes.</p>${fin(navigator.share?'Envoyer':'Copier le message',navigator.share?'<button type="button" class="btn gauche" id="bcop">Copier</button>':'')}`,
+   init(d){const b=d.querySelector('#bcop');if(b)b.onclick=()=>this.copie(d)},
+   copie(d){const i=d.querySelector('#bmsg');copier(i.value,'Message copié, colle-le dans votre groupe').then(ok=>{if(!ok){i.focus();i.select();err(d,'Copie impossible ici : sélectionne le message à la main.')}})},
+   ok(d){if(navigator.share)navigator.share({text:message(lireCode())}).catch(e=>{if(e?.name!=='AbortError')this.copie(d)});else this.copie(d);return false}},
   installer:{html(){const c=cfg&&lireCode(),i=iphone();return`<h2>Installer l’app</h2>${integre()?`<p class="alerte">Tu es dans le navigateur d’une autre app. Ouvre d’abord cette page dans ${i?'Safari':'Chrome'}.</p>`:''}<ol class="etapes">${(i?['Dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut).','Fais défiler et choisis « Sur l’écran d’accueil ».','Touche « Ajouter ». L’icône Escapotes apparaît avec tes autres apps.']:['Dans Chrome, ouvre le menu (les trois points).','Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».','Confirme. L’icône Escapotes apparaît avec tes autres apps.']).map(x=>`<li>${x}</li>`).join('')}</ol>${c&&i?`<p>À la première ouverture, l’app peut te demander le code de votre bande :</p><p><b class="code">${joli(c)}</b></p>`:''}${c&&i?fin('Copier le code'):'<p class="err"></p><div class="fin"><button type="button" class="btn fort" data-ferme>Compris</button></div>'}`},
    ok(d){copier(joli(lireCode()),'Code copié').then(ok=>{if(!ok)err(d,'Copie impossible ici : note le code à la main.')});return false}}}}};
-if('serviceWorker'in navigator&&(location.protocol==='https:'||self.FIREBASE_TEST||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker'in navigator&&(location.protocol==='https:'||self.FIREBASE_TEST||location.hostname==='localhost')){let avait=!!navigator.serviceWorker.controller,reg=null;const libre=()=>!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!avait){avait=true;return}const f=()=>libre()?location.reload():setTimeout(f,3000);f()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg?.update().catch(()=>{})});
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{reg=r}).catch(()=>{}))}
 })();

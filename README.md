@@ -6,6 +6,10 @@ C'est une app web installable : elle a son icône, s'ouvre en plein écran et ma
 
 **L'app : https://julescolombel27930-ui.github.io/escapotes/**
 
+Les sons et les musiques de chaque pays sont fabriqués par `js/sons.js`, sans fichier audio. Le bouton haut-parleur les coupe.
+
+Après une modification, changer le numéro `V` dans `sw.js` : les téléphones se mettent alors à jour tout seuls.
+
 Les étapes 1 et 2 sont déjà faites pour cette bande. Elles servent à refaire l'installation ailleurs.
 
 ## 1. Mettre l'app en ligne
