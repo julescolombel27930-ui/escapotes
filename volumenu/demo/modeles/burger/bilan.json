@@ -3,24 +3,24 @@
  "photos_recues": 50,
  "photos_nettes": 50,
  "photos_reliees": 50,
- "points": 472915,
- "triangles": 61535,
- "surface_vue": 0.975,
+ "points": 426913,
+ "triangles": 61536,
+ "surface_vue": 0.987,
  "cote_image": 1599,
- "pixels_par_cm": 34.3,
+ "pixels_par_cm": 34.2,
  "texture": 2048,
  "dimensions_cm": [
   27.0,
-  10.2,
+  10.3,
   27.0
  ],
- "poids_octets": 2374840,
- "duree_s": 68.5,
+ "poids_octets": 2353324,
+ "duree_s": 209.2,
  "temps_s": {
   "tri": 0.0,
-  "poses": 0.9,
-  "relief": 0.2,
-  "surface": 15.2,
-  "couleurs": 50.4
+  "poses": 0.8,
+  "relief": 159.9,
+  "surface": 11.8,
+  "couleurs": 35.0
  }
 }
