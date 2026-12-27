@@ -630,6 +630,21 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
         from assiette import trouver_bord
         rb, hb, net = trouver_bord(vues, rayon / 1.12)
         bord = (rb, hb) if net > 1.3 else (rayon / 1.12, 0.0)
+    else:
+        # assiette posée sur la table : même soin du bord, si elle est ronde
+        from assiette import assiette_ronde
+        rond = assiette_ronde(pts, rayon)
+        if rond:
+            x, z, rb, hb = rond
+            c = np.array([x, 0, z])
+            pts = pts - c
+            for vue in vues:
+                vue["t"], vue["centre"] = vue["t"] + vue["R"] @ c, vue["centre"] - c
+            d = np.hypot(pts[:, 0], pts[:, 2]) / rb
+            # la table qu'on aperçoit sous le bord n'est pas l'assiette
+            ok = pts[:, 1] > np.clip((d - 0.6) / 0.4, 0, 1) * 0.75 * hb - 0.02 * rb * (d < 0.6)
+            pts, nrm, qui = pts[ok], nrm[ok], qui[ok]
+            bord = (rb, hb)
     v, nv, f, nuage, filmees = surface(pts, nrm, qui, rayon, args.triangles, bord, finesse=args.finesse)
     chrono("surface", t)
 

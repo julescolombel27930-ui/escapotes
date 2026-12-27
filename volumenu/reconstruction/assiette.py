@@ -40,6 +40,61 @@ def trouver_bord(vues, rayon):
     return meilleur
 
 
+def assiette_ronde(pts, rayon):
+    """(x, z, rayon, hauteur) du bord d'une assiette ronde posée sur la table, sinon None.
+
+    Dans chaque direction, le bord est l'endroit où l'on passe de « presque tout dépasse de
+    la table » à « presque rien ». On garde ensuite le cercle qui passe par le plus grand
+    nombre de ces endroits : une fourchette ou un verre sort du lot.
+    """
+    pts = pts[np.hypot(pts[:, 0], pts[:, 2]) < 1.05 * rayon]
+    haut = pts[:, 1] > 0.03 * rayon
+    if haut.sum() < 2000:
+        return None
+    milieu = np.median(pts[haut][:, [0, 2]], 0)
+    q = pts[:, [0, 2]] - milieu
+    d = np.hypot(q[:, 0], q[:, 1])
+    secteur = ((np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi)) % 1 * 72).astype(int) % 72
+    m = int(d.max() / (0.01 * rayon)) + 1
+    case = secteur * m + (d / (0.01 * rayon)).astype(int)
+    tous = np.bincount(case, minlength=72 * m).reshape(72, m)
+    hauts = np.bincount(case[haut], minlength=72 * m).reshape(72, m)
+    plein = (hauts > 0.35 * tous) & (hauts > max(3, 0.1 * np.median(hauts[hauts > 0])))
+    # quelques points perdus au loin ne font pas une assiette : il faut cinq cases d'affilée
+    plein = cv2.morphologyEx(plein.astype(np.uint8), cv2.MORPH_OPEN, np.ones((1, 5), np.uint8),
+                             borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0
+    loin = []
+    for i in np.where(plein.any(1))[0]:
+        r = 0.01 * rayon * (np.where(plein[i])[0].max() + 0.6)
+        t = (i + 0.5) / 72 * 2 * np.pi
+        loin.append([r * np.cos(t), r * np.sin(t)])
+    loin = np.array(loin)
+    if len(loin) < 50:
+        return None
+    alea, meilleur, garde = np.random.default_rng(0), 0, None
+    for _ in range(400):
+        t = loin[alea.choice(len(loin), 3, replace=False)]
+        try:
+            c = np.linalg.solve(2 * (t[1:] - t[0]), (t[1:] ** 2).sum(1) - (t[0] ** 2).sum())
+        except np.linalg.LinAlgError:
+            continue
+        r = np.linalg.norm(t[0] - c)
+        if not 0.3 * rayon < r < 1.1 * rayon:
+            continue
+        bon = np.abs(np.linalg.norm(loin - c, axis=1) - r) < 0.02 * r
+        if bon.sum() > meilleur:
+            meilleur, garde = bon.sum(), bon
+    if meilleur < 0.65 * 72:
+        return None
+    t = loin[garde]
+    x = np.linalg.lstsq(np.c_[2 * t, np.ones(len(t))], (t ** 2).sum(1), rcond=None)[0]
+    r = float(np.sqrt(x[2] + x[:2] @ x[:2]))
+    c = milieu + x[:2]
+    p = pts[haut]
+    e = np.hypot(p[:, 0] - c[0], p[:, 2] - c[1]) / r
+    return float(c[0]), float(c[1]), r, float(np.median(p[(e > 0.95) & (e < 1.0), 1]))
+
+
 def hauteur_bord(pts, bord, ou):
     """Hauteur du bord de l'assiette à l'aplomb des points `ou`, assiette penchée comprise."""
     d = np.hypot(pts[:, 0], pts[:, 2]) / bord

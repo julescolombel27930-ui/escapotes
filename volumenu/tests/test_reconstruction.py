@@ -150,6 +150,18 @@ class AssietteQuiTourne(unittest.TestCase):
         k = assiette.debris(v, f, plan, 1.0)
         self.assertTrue(k[decor.ravel()].all()); self.assertFalse(k[frite.ravel()].any())
 
+    def test_assiette_ronde_malgre_un_verre(self):
+        g = np.random.default_rng(1)
+        a, r = g.random(40000) * 2 * np.pi, .8 * np.sqrt(g.random(40000))
+        assiette_ = np.c_[r * np.cos(a) + .1, .02 + .1 * (r / .8) ** 2, r * np.sin(a) - .05]
+        table = np.c_[g.uniform(-1.5, 1.5, 9000), g.normal(0, .003, 9000), g.uniform(-1.5, 1.5, 9000)]
+        verre = np.c_[g.uniform(.85, 1.0, 3000), g.uniform(0, .5, 3000), g.uniform(.3, .5, 3000)]
+        x, z, rb, hb = assiette.assiette_ronde(np.r_[assiette_, table, verre], 1.0)
+        self.assertAlmostEqual(x, .1, delta=.01); self.assertAlmostEqual(z, -.05, delta=.01)
+        self.assertAlmostEqual(rb, .8, delta=.012); self.assertAlmostEqual(hb, .115, delta=.01)
+        planche = np.c_[g.uniform(-.8, .8, 40000), np.full(40000, .06), g.uniform(-.4, .4, 40000)]
+        self.assertIsNone(assiette.assiette_ronde(np.r_[planche, table], 1.0), "une planche n'est pas ronde")
+
 
 class Couleurs(unittest.TestCase):
     """Un carré plat et texturé, vu de face."""
