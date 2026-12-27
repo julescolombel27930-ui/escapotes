@@ -70,7 +70,7 @@ dialog:has(#ml){height:min(820px,calc(100dvh - 32px));overflow:hidden}dialog:has
 .feuille>*{max-width:1240px;margin-inline:auto}.tete{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:24px}.tete p{margin-top:8px;max-width:60ch}
 .reglages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;background:var(--field);border-radius:24px;padding:16px;margin-bottom:28px}
 .reglages .champ input,.reglages .champ select,.reglages .pas,.reglages .seg{background:var(--paper)}.reglages .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.reglages .large{grid-column:span 2}
-.champ{display:grid;gap:5px;font-weight:700;font-size:14px;align-content:start}
+.champ{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-weight:700;font-size:14px;align-content:start}
 .pas{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:46px;background:var(--field);border-radius:15px;text-align:center}.pas button{height:46px;font:700 22px/1 Figtree;border-radius:15px}.pas output{font-weight:800;font-size:17px}
 .affiches{display:flex;flex-wrap:wrap;gap:22px}.affiches>*{flex:1 1 min(100%,290px);max-width:620px}
 .aff{position:relative;border-radius:26px;overflow:hidden;background:var(--field);display:flex;flex-direction:column;text-align:left;transition:transform .2s}.aff:hover{transform:translateY(-5px)}

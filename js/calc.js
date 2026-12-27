@@ -30,7 +30,7 @@ const MATOS={routard:[18,80],confort:[25,115],luxe:[40,190]};
 // ——— Coût de la vie : une demi-chambre, les repas et les sorties, par jour et par personne
 const base=d=>d.p||PRICES[d.cc].slice(1,4);
 const vie=(d,style='confort')=>{const[h,r,a]=base(d),m=STYLES[style].m;return{lit:h*m[0]/2,repas:r*m[1],place:a*m[2],total:h*m[0]/2+r*m[1]+a*m[2]}};
-function estime(k,o,px){const d=DEST(k),[h,r,a]=base(d),m=STYLES[o.style].m,ski=d.type==='ski',s=o.mois>=0?SAISON[o.mois]:1;const pers=Math.max(1,o.pers),n=Math.max(1,o.nuits);
+function estime(k,o,px){const d=DEST(k),[h,r,a]=base(d),m=STYLES[o.style].m,ski=d.type==='ski',s=o.mois>=0?saison(d)[o.mois]:1;const pers=Math.max(1,o.pers),n=Math.max(1,o.nuits);
  const sh=ski?(o.mois>=0?SKI_LIT[o.mois]:1):1+(s-1)*.6,log=o.log||(ski&&pers>2?'loc':'hotel'),tr=trajet(d,o.from,o.tr),modes=trajets(d,o.from),q=px||{};
  const auto=Math.ceil(pers/5),ar=2*route(d,o.from);
  const vol=tr==='voiture'?Math.round((q.auto>0?q.auto:ar*.228)*auto/pers):tr==='train'?(q.train>0?q.train:Math.round((24+.27*vol0(d,o.from))*(o.mois>=0?1+(s-1)*.5:1)/5)*5):q.vol>0?q.vol:Math.round(volLieu(d,o.from)*m[3]*s/5)*5;

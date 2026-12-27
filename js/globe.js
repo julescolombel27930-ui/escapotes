@@ -1,5 +1,7 @@
 // Globe et carte plate, sur deux canvas : fond (pays) et dessus (avions, repères)
 class World{
+ // Lit une couleur de css/app.css sans passer par un élément : Safari sur iPhone se trompe quand la carte est cachée, et le globe devenait tout blanc
+ static teinte(n){const r=document.documentElement,t=r.dataset.theme,nuit=t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches,v=getComputedStyle(r).getPropertyValue(n).trim(),m=v.match(/^light-dark\((.*)\)$/s);if(!m)return v;let p=0,i=0;for(;i<m[1].length;i++){const c=m[1][i];if(c==='(')p++;else if(c===')')p--;else if(c===','&&!p)break}return(nuit?m[1].slice(i+1):m[1].slice(0,i)).trim()}
  constructor(base,over,o){Object.assign(this,{base,over,o});this.b=base.getContext('2d');this.v=over.getContext('2d');this.rot=[-12,-24];this.k=1;this.mode='globe';this.ty=0;this.vel=[0,0];this.pad={l:0,t:0,r:0,b:0};this.auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;this.calm=!this.auto;this.dirty=true;this.moving=0;this.arcs=[];this.pins=[];this.hover=null;this.lo=[];this.hi=null;
   this.puffs=Array.from({length:11},(_,i)=>({lon:i*34+((i*53)%20),lat:((i*41)%96)-46,s:.6+((i*7)%5)/7}));
   this.ro=new ResizeObserver(()=>this.size());this.ro.observe(base.parentElement);this.bind();this.raf=requestAnimationFrame(t=>this.tick(t))}
@@ -11,7 +13,7 @@ class World{
   this.lo=prep(await get('data/countries-110m.json'));this.dirty=true;
   get('data/countries-50m.json').then(t=>{this.hi=prep(t);this.dirty=true}).catch(()=>{})}
  size(){const p=this.base.parentElement,d=Math.min(devicePixelRatio||1,2);this.w=p.clientWidth;this.h=p.clientHeight;for(const c of[this.base,this.over]){c.width=this.w*d;c.height=this.h*d;c.style.width=this.w+'px';c.style.height=this.h+'px'}this.b.setTransform(d,0,0,d,0,0);this.v.setTransform(d,0,0,d,0,0);this.css();this.dirty=true}
- css(){const e=this.base;const g=n=>{e.style.color=`var(${n})`;const v=getComputedStyle(e).color;return v};this.colors={sea1:g('--sea1'),sea2:g('--sea2'),grid:g('--grid'),land:g('--land'),edge:g('--edge'),halo:g('--halo'),ink:g('--ink')};this.dirty=true}
+ css(){const g=World.teinte;this.colors={sea1:g('--sea1'),sea2:g('--sea2'),grid:g('--grid'),land:g('--land'),edge:g('--edge'),halo:g('--halo'),ink:g('--ink')};this.dirty=true}
  get box(){const{l,t,r,b}=this.pad,w=this.w-l-r,h=this.h-t-b;return{cx:l+w/2,cy:t+h/2,w,h}}
  proj(){const{cx,cy,w,h}=this.box;
   if(this.mode==='globe'){this.R=Math.min(w,h)/2*.94*this.k;return d3.geoOrthographic().rotate(this.rot).scale(this.R).translate([cx,cy]).clipAngle(90).precision(.6)}
