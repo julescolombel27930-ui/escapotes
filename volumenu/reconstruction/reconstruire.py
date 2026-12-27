@@ -409,7 +409,7 @@ def temoins(pts, qui, maille):
     return np.bincount(paires // 4096, minlength=inv.max() + 1)[inv]
 
 
-def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None):
+def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None, finesse=8):
     """pts : repère table (Y vers le haut, table à y=0, plat vers l'origine)."""
     import open3d as o3d
     tourne = bord is not None
@@ -425,7 +425,7 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
         pts, nrm = pts[ok], nrm[ok]
     pc = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(pts))
     pc.normals = o3d.utility.Vector3dVector(nrm)
-    pc = pc.voxel_down_sample(rayon / 200)
+    pc = pc.voxel_down_sample(rayon / (200 if finesse < 9 else 320))
     pc, _ = pc.remove_statistical_outlier(16, 2.0)
     marque("nuage")
     p = np.asarray(pc.points)
@@ -440,7 +440,7 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
         table = np.linalg.lstsq(A, proche[:, 1], rcond=None)[0]
     else:
         table = np.zeros(3)
-    m, dens = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(pc, depth=8)
+    m, dens = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(pc, depth=finesse)
     marque("poisson")
     v = np.asarray(m.vertices)
     haut = v[:, 1] - (v[:, 0] * table[0] + v[:, 2] * table[1] + table[2])
@@ -611,7 +611,7 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
         from assiette import trouver_bord
         rb, hb, net = trouver_bord(vues, rayon / 1.12)
         bord = (rb, hb) if net > 1.3 else (rayon / 1.12, 0.0)
-    v, nv, f, nuage, filmees = surface(pts, nrm, qui, rayon, args.triangles, bord)
+    v, nv, f, nuage, filmees = surface(pts, nrm, qui, rayon, args.triangles, bord, finesse=args.finesse)
     chrono("surface", t)
 
     t = time.time()
@@ -659,6 +659,7 @@ def main():
     p.add_argument("--cote-photo", type=int, default=COTE_COULEURS)
     p.add_argument("--cote-relief", type=int, default=800)
     p.add_argument("--triangles", type=int, default=60000)
+    p.add_argument("--finesse", type=int, default=8, help="profondeur du maillage : 9 est deux fois plus fin que 8")
     p.add_argument("--texture", type=int, default=0, help="côté de la texture (0 : selon la finesse des images)")
     p.add_argument("--garder", help="garder les fichiers intermédiaires dans ce dossier")
     a = p.parse_args()
