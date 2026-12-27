@@ -1,6 +1,8 @@
 # Escapotes
 
-La carte du monde d'une bande de potes : pays visités en rouge, projets en bleu, budget de chaque voyage (trajet, logement, ski, repas), monnaies, coût de la vie et partage des dépenses.
+La carte du monde d'un groupe de potes : pays visités en rouge, projets en bleu, budget de chaque voyage (trajet, logement, ski, repas), monnaies, coût de la vie et partage des dépenses.
+
+On peut avoir plusieurs groupes, chacun avec sa carte, ses voyages et ses comptes. Une catégorie Bivouac propose des spots connus à travers le monde, avec leur règle.
 
 C'est une app web installable : elle a son icône, s'ouvre en plein écran et marche sans réseau.
 
@@ -10,7 +12,7 @@ Les sons et les musiques de chaque pays sont fabriqués par `js/sons.js`, sans f
 
 Après une modification, changer le numéro `V` dans `sw.js` : les téléphones se mettent alors à jour tout seuls.
 
-Les étapes 1 et 2 sont déjà faites pour cette bande. Elles servent à refaire l'installation ailleurs.
+Les étapes 1 et 2 sont déjà faites pour cette app. Elles servent à refaire l'installation ailleurs.
 
 ## 1. Mettre l'app en ligne
 
@@ -18,7 +20,7 @@ Les étapes 1 et 2 sont déjà faites pour cette bande. Elles servent à refaire
 2. Sous **Branch**, choisir `main` et `/ (root)`, puis **Save**.
 3. Une ou deux minutes plus tard, l'adresse de l'app s'affiche en haut de cette page.
 
-Avec un compte GitHub gratuit, Pages demande un dépôt **public**. Le code est donc visible, mais aucune donnée de la bande n'y est enregistrée.
+Avec un compte GitHub gratuit, Pages demande un dépôt **public**. Le code est donc visible, mais aucune donnée des groupes n'y est enregistrée.
 
 ## 2. Brancher la base partagée
 
@@ -30,18 +32,20 @@ GitHub héberge les fichiers, pas les données. Sans cette étape, l'app marche 
 4. Dans les **paramètres du projet**, section **Vos applications**, ajouter une application **Web** (`</>`). Firebase affiche un bloc `firebaseConfig`.
 5. Copier ce bloc dans [`js/config.js`](js/config.js), à la place de celui qui s'y trouve.
 
-Les valeurs de `firebaseConfig` ne sont pas secrètes. Ce qui protège les données, c'est le code de la bande : 16 signes tirés au hasard, jamais enregistrés dans ce dépôt. **Toute personne qui a le lien d'invitation peut voir et modifier la carte et les comptes.**
+Les valeurs de `firebaseConfig` ne sont pas secrètes. Ce qui protège les données, c'est le code de chaque groupe : 16 signes tirés au hasard, jamais enregistrés dans ce dépôt. **Toute personne qui a le lien d'invitation peut voir et modifier la carte et les comptes.**
 
 ## 3. Inviter et installer
 
-- La première personne touche **Créer notre bande**, puis **Inviter mes potes** pour envoyer le lien.
-- **iPhone** : ouvrir le lien dans Safari, bouton Partager, **Sur l'écran d'accueil**. À la première ouverture, l'app peut demander le code de la bande.
+- La première personne touche **Créer notre groupe**, puis **Inviter mes potes** pour envoyer le lien.
+- **iPhone** : ouvrir le lien dans Safari, bouton Partager, **Sur l'écran d'accueil**. À la première ouverture, l'app peut demander le code du groupe.
+- **Un autre groupe** : toucher le nom du groupe sur la carte, puis **Créer un groupe** ou **Rejoindre avec un code**.
 - **Android** : ouvrir le lien dans Chrome, puis **Installer**.
 
 ## D'où viennent les chiffres
 
 - Forfaits de ski : tarifs publics 2026-2027 relevés sur le web en décembre 2026, sauf mention « estimation ».
 - Vols, hôtels, repas, sorties : estimations, à corriger avec « J'ai trouvé un prix ».
+- Bivouacs (`js/lieux.js`) : règles et prix relevés sur le web en décembre 2026. Ils changent, à revérifier avant de partir.
 - Taux de change : [exchange-api](https://github.com/fawazahmed0/exchange-api), mis à jour une fois par jour.
 
 ## Bibliothèques

@@ -1,6 +1,6 @@
 // Lieux précis : régions, stations, plages, villes. Prix : ordres de grandeur en euros, saisis à la main, sauf les forfaits (voir plus bas).
 const REGIONS={ARA:'Auvergne-Rhône-Alpes',BFC:'Bourgogne-Franche-Comté',BRE:'Bretagne',CVL:'Centre-Val de Loire',COR:'Corse',GES:'Grand Est',HDF:'Hauts-de-France',IDF:'Île-de-France',NOR:'Normandie',NAQ:'Nouvelle-Aquitaine',OCC:'Occitanie',PDL:'Pays de la Loire',PAC:'Provence-Alpes-Côte d’Azur'};
-const TYPESL={region:'Régions',ski:'Ski',mer:'Mer',ville:'Villes',nature:'Nature'},TYPE1={region:'région',ski:'station de ski',mer:'bord de mer',ville:'ville',nature:'nature'};
+const TYPESL={region:'Régions',ski:'Ski',mer:'Mer',ville:'Villes',nature:'Nature',bivouac:'Bivouac'},TYPE1={region:'région',ski:'station de ski',mer:'bord de mer',ville:'ville',nature:'nature',bivouac:'bivouac'};
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const LIEU={};
 const pose=(type,txt,f)=>{for(const l of txt.trim().split('\n')){const p=l.split('|'),o={type,...f(p)};o.lieu=o.k=slug(o.nom);LIEU[o.k]=o}};
@@ -221,6 +221,42 @@ Merzouga|MA|31.1|-4.01|55,15,35|desert
 Banff|CA|51.178|-115.571|190,50,45|CA
 Cuzco|PE|-13.532|-71.967|42,15,35|PE
 Chiang Mai|TH|18.788|98.985|30,11,20|jungle`,ailleurs);
+// Bivouacs : seulement des spots connus, où dormir dehors est permis (t) ou organisé avec un camp ou un guide (c). Règles relues en décembre 2026.
+// Nom|pays|lat|lon|€ par nuit et par personne|bons mois|décor|t ou c|la règle|région française ou ile|page officielle
+const spot=p=>{const v=PRICES[p[1]];return{nom:p[0],cc:p[1],lat:+p[2],lon:+p[3],nuit:+p[4],mois:p[5],sc:p[6],camp:p[7]==='c',regle:p[8],reg:REGIONS[p[9]]?p[9]:'',ile:p[9]==='ile'||p[9]==='COR',site:p[10]||'',p:[v[1],v[2],Math.round(v[3]*.5)]}};
+pose('bivouac',`Lac de la Muzelle|FR|44.951|6.094|0|juil.–sept.|lac|t|De 19 h à 9 h, seulement dans la zone balisée près du lac. Ailleurs, c’est interdit à moins de 500 m de l’eau.|ARA|https://www.ecrins-parcnational.fr/sites/ecrins-parcnational.com/files/article/27274/2606148arretebivouacvf1.pdf
+Vallée des Merveilles|FR|44.058|7.446|0|juil.–sept.|lac|t|Seulement sur l’aire balisée à côté du refuge des Merveilles ou de Fontanalba, le soir et la nuit. Interdit partout ailleurs autour des gravures.|PAC|https://www.mercantour-parcnational.fr/sites/mercantour-parcnational.fr/files/2026-06/Depliant-cartographie%20Merveilles%202026.pdf
+Oulettes de Gaube|FR|42.793|-0.142|0|juil.–sept.|montagne|t|De 19 h à 9 h, à plus d’une heure de marche de la route, avec une petite tente où l’on ne tient pas debout. Au pied du Vignemale, près du refuge.|OCC|https://pyrenees-parcnational.fr/sites/pyrenees-parcnational.fr/files/2026-08/Guide_bonnes_pratiques_et_reglementation.pdf
+Col de la Vanoise|FR|45.391|6.795|6|juil.–sept.|montagne|t|Seulement à côté du refuge, quand il est gardé, de 19 h à 8 h. Peu de places : réservation obligatoire auprès du gardien.|ARA|https://www.savoie.fr/upload/docs/application/pdf/2025-06/brochure_bivouac_-_parc_national_de_la_vanoise.pdf.pdf
+GR20|FR|42.379|8.945|12|juin–sept.|montagne|t|Seulement à côté des refuges, en réservant son emplacement avant de partir. Le bivouac sauvage est interdit sur tout le parcours.|COR|https://pnr-resa.corsica/
+Cirque de Mafate|RE|-21.058|55.423|5|mai–oct.|montagne|t|Une nuit près des sentiers ou des gîtes, de la tombée de la nuit au petit matin, ou dans un camping des îlets. Feu interdit.|ile|https://www.departement974.fr/sites/default/files/livret_conseils_aux_randonneurs_1_compressed.pdf
+Trolltunga|NO|60.124|6.74|0|juin–sept.|lac|t|Seulement sur les zones de tente marquées sur la carte officielle, loin des ruisseaux et des lacs. Longue marche : partir tôt et surveiller la météo.||https://trolltunga.com/plan-your-trip/camping-on-the-mountain/
+Plage de Kvalvika|NO|68.079|13.118|0|juin–août|nord|t|Autorisé sur la plage, dans le parc national. Aucun équipement : fais bouillir l’eau et remporte tout. D’autres plages des Lofoten interdisent les tentes.|ile|https://visitlofoten.com/en/?p=3229
+Abisko et la Kungsleden|SE|68.358|18.783|8|juil.–sept.|nord|t|Dans le parc d’Abisko, seulement sur les sites prévus. Plus loin sur la Kungsleden, une nuit ou deux par endroit, loin des maisons.||https://www.sverigesnationalparker.se/en/parks/abisko-national-park/visit-the-park/staying-in-the-park/
+Loch Coruisk|GB|57.208|-6.164|0|mai–sept.|lac|t|En Écosse, la tente est permise dans la nature : petit groupe, deux ou trois nuits au plus, aucune trace. Sur l’île de Skye.|ile|https://www.outdooraccess-scotland.scot/
+Landmannalaugar|IS|63.991|-19.06|24|juil.–sept.|volcan|t|Seulement au camping à côté du refuge, à réserver. Même règle à chaque étape du trek du Laugavegur.||https://www.fi.is/en
+Refuge de Góriz|ES|42.663|0.015|17|juin–sept.|montagne|t|Seul endroit autorisé du secteur d’Ordesa, au pied du Mont Perdu. Places limitées : réservation obligatoire sur le site du refuge.||https://www.aragon.es/ordesa
+Lahemaa|EE|59.59|25.8|0|juin–août|foret|t|Gratuit sur les aires de l’État (RMK), souvent avec foyer et tables. Dans le parc, tente et feu seulement sur ces aires.||https://rmk.ee/en/category/exploring-nature/where-to-go/national-parks/
+Vallée de Juta|GE|42.579|44.746|5|juil.–août|montagne|t|La tente est légale et bien acceptée. Près du village, demande avant de t’installer ; garde tes distances avec les chiens de troupeau.
+Arctic Circle Trail|GL|66.97|-52|0|juin–sept.|nord|t|Bivouac libre et sans permis sur les 165 km, avec quelques cabanes. Aucun réseau en route : laisse ton itinéraire à quelqu’un.||https://visitgreenland.com/activities/arctic-circle-trail/
+Refuge du Toubkal|MA|31.063|-7.938|25|mai–oct.|montagne|c|Un guide de montagne officiel est obligatoire, avec des contrôles sur le sentier. Le camp se monte près des refuges, vers 3 200 m.
+Dunes de l’Erg Chebbi|MA|31.15|-3.99|40|oct.–avr.|desert|c|On dort dans un camp monté dans les dunes, réservé avec un guide de Merzouga. Le bivouac tout seul n’est pas clairement autorisé.
+Wadi Rum|JO|29.575|35.42|36|mars–mai, sept.–nov.|desert|c|Entrée de la zone protégée : 5 dinars. On dort dans un camp bédouin réservé à l’avance. La tente tout seul n’est pas clairement autorisée.
+Jebel Shams|OM|23.197|57.2|0|oct.–mars|desert|t|La tente est permise sur les terrains publics, au bord du grand canyon. Reste loin des villages et du vide ; nuits froides.
+Spitzkoppe|NA|-21.824|15.19|11|mai–oct.|savane|t|Seulement sur les emplacements du camp des habitants, au pied des rochers. Entrée comprise ; réserve en haute saison.
+Sesriem et Sossusvlei|NA|-24.487|15.8|33|mai–oct.|desert|t|Seulement au camping officiel de Sesriem, à l’entrée du parc. Dormir ailleurs dans les dunes est interdit. Réserve longtemps avant.
+Kamikochi|JP|36.276|137.67|5|mai–oct.|foret|t|Seulement sur les campings de la vallée, comme Tokusawa : sans réservation si tu as ta tente. Ouvert de mi‑avril à mi‑novembre.||https://visitmatsumoto.com/en/stay/tokusawa-camp-ground
+Lac Son‑Koul|KG|41.84|75.15|15|juin–sept.|steppe|c|Nuit en yourte chez les bergers, de juin à mi‑septembre, à 3 000 m. La tente est acceptée : demande au camp le plus proche.
+Mont Rinjani|ID|-8.411|116.457|90|mai–oct.|volcan|c|Fermé de janvier à mars. Permis en ligne et guide agréé obligatoires. Camps fixes sur le cratère, tentes portées par l’équipe.|ile
+Yosemite|US|37.732|-119.516|3|juin–sept.|foret|t|Permis obligatoire pour chaque nuit dans la nature : 10 $ par demande et 5 $ par personne. Les places partent des mois avant.||https://www.nps.gov/yose/planyourvisit/wildpermits.htm
+Berg Lake|CA|53.145|-119.158|15|juin–sept.|lac|t|Seulement sur les sept campings du sentier. Réservation obligatoire de fin mai à fin septembre ; supplément pour les visiteurs étrangers en 2027.||https://bcparks.ca/mount-robson-park/berg-lake-trail/
+Fitz Roy, camp Poincenot|AR|-49.288|-72.96|12|nov.–mars|montagne|t|Seulement sur les camps du parc, à réserver en ligne. Aucun feu. L’entrée du parc se paie en plus.||https://amigospnlosglaciares.org/
+Torres del Paine|CL|-50.942|-72.96|45|nov.–mars|lac|t|Seulement dans les campings du parc, à réserver des mois à l’avance. Camper ailleurs ou faire du feu : c’est l’expulsion.||https://parquetorresdelpaine.cl/
+Volcan Acatenango|GT|14.501|-90.876|75|nov.–avr.|volcan|c|Guide agréé obligatoire ; le camp fait face au volcan Fuego. L’accès peut fermer du jour au lendemain selon les éruptions.
+Trek de Santa Cruz|PE|-8.95|-77.58|13|mai–sept.|lac|t|Billet du parc Huascarán obligatoire, nuits sur les camps du parcours. Demande à Huaraz si un guide est exigé : la règle change.
+Abel Tasman|NZ|-40.956|173.056|14|nov.–avr.|mer|t|Seulement sur les campings du sentier, à réserver toute l’année. Sans réservation, c’est l’amende.|ile|https://www.doc.govt.nz/abeltasmantrack
+Whitehaven Beach|AU|-20.283|149.039|5|mai–oct.|mer|t|Permis à acheter avant de venir en bateau. Tentes seulement, aucun feu, et il faut apporter toute son eau.|ile|https://parks.qld.gov.au/parks/whitsunday-islands/camping/whitehaven-beach-whitsunday-island
+Wineglass Bay|AU|-42.17|148.31|3|oct.–avr.|mer|t|Petits camps pour marcheurs, sans réservation, avec le pass des parcs. Réchaud seulement, peu d’eau ; ferme les jours de grand risque d’incendie.|ile|https://parks.tas.gov.au/explore-our-parks/freycinet-national-park/freycinet-peninsula-circuit/freycinet-overnight-walker-camping`,spot);
 Object.assign(LIEU['praz-sur-arly'],{ouv:'19 déc. 2026 au 3 avril 2027',lo:75,bal:1,site:'https://prazsurarly.labellemontagne.com/fr/forfaits/',acces:'En train, descends à Sallanches, puis bus Y83 (environ 40 minutes, 1,70 € l’aller).'});
 // Lieu ajouté par la bande : on part des prix du pays, corrigés selon le type d'endroit
 const PROFIL={region:[.95,1,1],ski:[1.05,1,.45],mer:[1.15,1.05,1.1],ville:[1.15,1.1,1.1],nature:[1,1,1.2]},SCP={region:'vieilleville',ski:'ski',mer:'plage',ville:'vieilleville',nature:'montagne'},_perso=new WeakMap();

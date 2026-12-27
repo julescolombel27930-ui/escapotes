@@ -1,5 +1,5 @@
-// La base partagée de la bande (Firebase). Mettre null pour revenir à une app en solo sur chaque téléphone.
-// Ces valeurs ne sont pas secrètes : ce sont les règles de firestore.rules et le code de la bande qui protègent vos données.
+// La base partagée des groupes (Firebase). Mettre null pour revenir à une app en solo sur chaque téléphone.
+// Ces valeurs ne sont pas secrètes : ce sont les règles de firestore.rules et le code de chaque groupe qui protègent vos données.
 self.FIREBASE = {
   apiKey: 'AIzaSyAwkNBPsK7IMERDzvdbETAdXVQUrTx_g80',
   authDomain: 'escapotes.firebaseapp.com',

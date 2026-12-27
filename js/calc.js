@@ -29,15 +29,16 @@ const auJour=(j,un,six)=>j<=6?Math.min(j*un,six):six+(j-6)*six/6;
 const MATOS={routard:[18,80],confort:[25,115],luxe:[40,190]};
 // ——— Coût de la vie : une demi-chambre, les repas et les sorties, par jour et par personne
 const base=d=>d.p||PRICES[d.cc].slice(1,4);
-const vie=(d,style='confort')=>{const[h,r,a]=base(d),m=STYLES[style].m;return{lit:h*m[0]/2,repas:r*m[1],place:a*m[2],total:h*m[0]/2+r*m[1]+a*m[2]}};
+const vie=(d,style='confort')=>{const[h,r,a]=base(d),m=STYLES[style].m,lit=d.type==='bivouac'?d.nuit:h*m[0]/2;return{lit,repas:r*m[1],place:a*m[2],total:lit+r*m[1]+a*m[2]}};
 function estime(k,o,px){const d=DEST(k),[h,r,a]=base(d),m=STYLES[o.style].m,ski=d.type==='ski',s=o.mois>=0?saison(d)[o.mois]:1;const pers=Math.max(1,o.pers),n=Math.max(1,o.nuits);
- const sh=ski?(o.mois>=0?SKI_LIT[o.mois]:1):1+(s-1)*.6,log=o.log||(ski&&pers>2?'loc':'hotel'),tr=trajet(d,o.from,o.tr),modes=trajets(d,o.from),q=px||{};
+ const sh=ski?(o.mois>=0?SKI_LIT[o.mois]:1):1+(s-1)*.6,log=d.type==='bivouac'?(o.dort==='hotel'?'hotel':'tente'):o.log||(ski&&pers>2?'loc':'hotel'),tente=log==='tente',tr=trajet(d,o.from,o.tr),modes=trajets(d,o.from),q=px||{};
  const auto=Math.ceil(pers/5),ar=2*route(d,o.from);
  const vol=tr==='voiture'?Math.round((q.auto>0?q.auto:ar*.228)*auto/pers):tr==='train'?(q.train>0?q.train:Math.round((24+.27*vol0(d,o.from))*(o.mois>=0?1+(s-1)*.5:1)/5)*5):q.vol>0?q.vol:Math.round(volLieu(d,o.from)*m[3]*s/5)*5;
  // Location entière : prix de base pour 4, un peu plus par personne en plus
- const ch=log==='loc'?1:Math.ceil(pers/2),nuit=log==='loc'?(q.loc>0?q.loc:Math.max(15,Math.round((d.lo||h*1.05)*(.6+.1*pers)*m[0]*sh))):q.hotel>0?q.hotel:Math.max(8,Math.round(h*m[0]*sh));
- // En location, on compte des courses et quelques restos
- const l={vol,tr,modes,ar,auto,log,nuit,ch,hotel:Math.round(nuit*ch*n/pers),repas:Math.round(r*m[1]*(log==='loc'?.7:1)),place:Math.round(a*m[2]),forfait:0,matos:0,jours:0};
+ // Au bivouac, on compte un prix par personne, sans le matériel
+ const ch=tente?pers:log==='loc'?1:Math.ceil(pers/2),nuit=tente?(q.tente>0?q.tente:d.nuit):log==='loc'?(q.loc>0?q.loc:Math.max(15,Math.round((d.lo||h*1.05)*(.6+.1*pers)*m[0]*sh))):q.hotel>0?q.hotel:Math.max(8,Math.round(h*m[0]*sh));
+ // En location ou sous la tente, on compte des courses et quelques restos
+ const l={vol,tr,modes,ar,auto,log,nuit,ch,hotel:Math.round(nuit*ch*n/pers),repas:Math.round(r*m[1]*(log==='hotel'?1:.7)),place:Math.round(a*m[2]),forfait:0,matos:0,jours:0};
  if(ski){const j=l.jours=joursSki({...o,nuits:n});l.forfait=Math.round(q.fj>0?q.fj*j:auJour(j,d.f1,d.f6));l.matos=o.matos===false?0:Math.round(q.mj>0?q.mj*j:auJour(j,...MATOS[o.style]))}
  l.tRepas=l.repas*(n+1);l.tPlace=l.place*(n+1);l.total=l.vol+l.hotel+l.tRepas+l.tPlace+l.forfait+l.matos;l.groupe=l.total*pers;return l}
 // Budget d'un voyage enregistré (lignes modifiables)

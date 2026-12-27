@@ -48,5 +48,7 @@ const ditMois=l=>{const s=new Set(l);if(s.size>11)return'toute l’année';retur
 // Les mois au plus bas, à 4,5 % près. Au ski, seulement quand les pistes sont ouvertes
 function periode(d){
  if(d.type==='ski'){const sud=d.lat<0,m=i=>sud?(i+6)%12:i;return{bien:(sud?[6,7,8]:[0,1,2]),moins:[0,3].map(m),note:sud?'':'hors vacances scolaires ; en avril, la neige peut manquer en bas des pistes'}}
+ // Bivouac : les mois propres au spot, et le moins cher parmi ceux-là
+ if(d.type==='bivouac'){const s=saison(d),bien=lisMois(d.mois),min=Math.min(...bien.map(i=>s[i]));return{bien,moins:bien.filter(i=>s[i]<=min*1.045),note:'parmi les mois où on peut y dormir dehors'}}
  const c=courbe(d),min=Math.min(...c[0]),moins=c[0].flatMap((x,i)=>x<=min*1.045?[i]:[]);
  return{bien:lisMois(coin(d)?.[2]||PRICES[d.cc][4]),moins,note:c[1]}}

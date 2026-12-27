@@ -152,11 +152,31 @@ const TYPES={plage:"BS BB AG KN LC VC GD DM DO JM TT PR AW CW GP MQ HT MU SC RE 
 const TYPEOF={};for(const[k,v]of Object.entries(TYPES))for(const c of v.split(' '))TYPEOF[c]=k;
 const FLAGC={TN:['#e0302f'],DZ:['#1f8a4f','#e0302f'],SE:['#2468b8','#ffcf33'],DK:['#d8283f','#fff'],FI:['#2468b8'],CO:['#ffcf33','#2468d8','#e0302f'],SN:['#1f9a55','#ffcf33','#e0302f'],CM:['#1f8a4f','#e0302f','#ffcf33'],CZ:['#d8283f','#2468b8'],HU:['#d8283f','#2f8a4f'],PL:['#d8283f','#fff'],HR:['#d8283f','#2468b8'],BE:['#e8364f','#ffcf33'],PH:['#2468d8','#e0302f'],DO:['#2468d8','#e0302f'],JM:['#1f9a55','#ffcf33'],UY:['#4aa8e0','#ffcf33'],UA:['#2468d8','#ffcf33'],KZ:['#1fa8b8','#ffcf33'],MN:['#d8283f','#2468d8']};
 const PALS=[['#e8364f','#ffcf33','#2468d8'],['#1f9a92','#ff7a3f','#ffcf33'],['#e0318a','#1fb0c8','#ffcf33'],['#ff7a1f','#2468d8','#5fae4a']];
+// Bivouac : toujours la nuit, tente allumée et veilleurs, devant le paysage du spot
+const tente=(c='#ff8a1f')=>E(0,3,128,12,'rgba(5,10,30,.3)')+L('M-84,-46 L-142,2 M84,-46 L142,2','rgba(255,255,255,.55)',2.5)+P('M-104,0 C-96,-80 -42,-114 0,-114 C42,-114 96,-80 104,0Z',c)+P('M-104,0 C-96,-80 -42,-114 0,-114 C-34,-94 -52,-50 -54,0Z',SH)+an('twk',P('M-36,0 C-32,-52 -14,-86 0,-98 C14,-86 32,-52 36,0Z','#fff0a8'),'--d:5s')+L('M0,-98 V0 M-104,0 C-96,-80 -42,-114 0,-114 C42,-114 96,-80 104,0','rgba(40,20,20,.5)',3);
+const veilleur=(c,b)=>P('M-34,0 C-40,-16 -20,-26 2,-24 L58,-16 C70,-12 70,0 58,0Z',c)+L('M10,-22 L16,-1 M30,-20 L34,-1','rgba(255,255,255,.35)',3)+P('M-36,-4 C-46,-46 -28,-64 -10,-62 C8,-60 8,-30 2,-14Z',b)+an('nod',C(-12,-78,15,'#f2b48c')+P('M-28,-80 C-30,-102 5,-104 5,-82Z',c)+C(-12,-101,5,'#fff'),'--d:6s');
+const lampe=()=>C(0,-18,46,'#ffe08a','opacity=".22"')+an('twk',C(0,-18,26,'#ffe9a0','opacity=".5"'),'--d:3s')+R(-9,-30,18,24,'#fff3b8',5)+R(-12,-34,24,6,'#33415a',3)+R(-12,-7,24,7,'#33415a',3)+L('M-9,-34 C-9,-48 9,-48 9,-34','#33415a',3);
+const galaxie=()=>`<g transform="rotate(-24 800 200)" class="twk" style="--d:9s">${E(800,190,980,74,'#fff','opacity=".07"')+E(800,190,860,36,'#fff','opacity=".09"')}</g>`;
+ARCH.bivouac=(s,v)=>{const ciel={lac:['#101f55','#6f7fc0'],montagne:['#14235c','#8a78bb'],mer:['#0d2a5c','#4fa0b5'],desert:['#231c55','#dc8f6c'],savane:['#241d52','#e29a6a'],nord:['#0e2a58','#4f9fb0'],volcan:['#1a1740','#a94f5c'],foret:['#0e2548','#4a8a90'],steppe:['#13225a','#8f86c4']}[v],
+ sol={lac:['#3d7a62','#24543f'],montagne:['#3f7a5a','#26543e'],mer:['#d8c49a','#b39a6e'],desert:['#b9764f','#7f4a3a'],savane:['#a8703f','#74482c'],nord:['#3f7a72','#255450'],volcan:['#4a4152','#2c2636'],foret:['#2f6a4c','#1c4633'],steppe:['#5f8a4a','#3d6336']}[v];
+ const cimes=(h,n)=>peaks(490,h,s,'#5468a6','#3e4f88','#e6ecff',n),sapins=(n,c='#1f4f4a',y=508,g='p')=>row(()=>pine(150,c),n,0,1600,y,s+g,.7,1.25);
+ const fond={
+  lac:()=>[cimes(340,7),hills(462,34,s+'a','#2f6260','#264f52'),sapins(20),sea(500,'#4a6db5','#2f4a86','#dfe8ff',s,12)],
+  montagne:()=>[cimes(390,6),hills(468,44,s+'a','#356a62','#285450'),sapins(16)],
+  mer:()=>[hills(420,60,s,'#2d5a68','#244a5a',4),sea(430,'#2f7fa0','#1f5f86','#e6f6ff',s,18),go(486,sail('#fff','#7a3f2a'),80,-40,.7)],
+  desert:()=>[hills(440,90,s+'a','#a8624f','#8a4e48'),hills(490,46,s+'b','#c57f56','#a8624a'),go(548,[0,1].map(i=>at(-i*190,0,camel(i?'#a06a3a':'#b98048',i?'#d8344f':'#2f9a9a'))).join(''),70,-30,.8)],
+  savane:()=>[at(480,506,P('M-330,0 C-330,-120 -250,-150 -200,-230 C-150,-330 -40,-300 0,-210 C40,-250 120,-240 150,-160 C230,-140 270,-60 280,0Z','#b5694a')+P('M-330,0 C-330,-120 -250,-150 -200,-230 C-190,-140 -230,-60 -220,0Z',SH)),at(1180,506,P('M-240,0 C-230,-90 -150,-110 -100,-150 C-30,-210 70,-180 100,-100 C160,-90 200,-40 210,0Z','#a35d42')),row(()=>acacia('#3a5a3a'),5,120,1560,520,s+'t',.8,1.15),go(556,giraffe('#c98f45','#7a4a26'),90,-40,.72)],
+  nord:()=>[cimes(300,8),hills(470,30,s+'a','#2f5f62','#254c52'),sea(500,'#3a7f98','#255a78','#d8fff0',s,10)],
+  volcan:()=>[at(1130,500,an('twk',C(0,-330,120,'#ff7a3a','opacity=".28"'),'--d:3s')+P('M-420,0 C-240,-110 -110,-250 -52,-322 H52 C110,-250 240,-110 420,0Z','#4a3a55')+P('M-420,0 C-240,-110 -110,-250 -52,-322 L-10,-318 C-60,-220 -130,-90 -150,0Z',SH)+an('twk',L('M-20,-320 C-10,-250 -40,-210 -24,-140 M22,-320 C14,-260 44,-230 34,-176','#ff8a3a',9)+L('M0,-322 C-30,-380 -60,-392 -84,-366 M0,-322 C0,-396 14,-414 30,-420 M0,-322 C34,-372 62,-384 92,-352','#ffb14a',6),'--d:2.2s')),hills(480,40,s+'a','#3f3a50','#322d42'),sapins(12,'#262f3f')],
+  foret:()=>[cimes(240,8),sapins(24,'#22564c',500),sapins(18,'#184438',540,'q')],
+  steppe:()=>[cimes(230,9),sea(476,'#4a78b8','#355a94','#e6eeff',s,8),hills(520,16,s+'b','#6a9850','#547f42'),at(420,556,M.yurt('#fff8ea','#d8344f'),1.5)+at(1290,550,M.yurt('#fff8ea','#2468d8'),1.25)]
+ }[v]();
+ return{sky:ciel,t:'#fff',end:sol[1],acc:'#ff8a1f',l:[stars(95,s,330),galaxie(),...(v==='nord'?[aurora()]:[]),moon(1240,120,40),...fond,`${fillG(...sol,u=>P('M-60,640 V560 Q360,534 800,556 T1660,548 V640Z',u))}`,at(690,592,tente('#ff8a1f'),1.25)+at(985,586,tente(v==='mer'||v==='nord'?'#ff5f7a':'#2fa8c8'),.98)+at(842,600,lampe(),1.05),at(505,602,veilleur('#2468d8','#ffcf33'),1.05)+at(1150,602,veilleur('#e0302f','#5fd3a8'),1,1),...(v==='nord'?[at(250,596,reindeer(),1)]:v==='lac'||v==='montagne'?[row(i=>flower(['#fff','#c8b8ff','#ffe08a'][i%3],'#1f4a38'),12,20,1580,606,s+'f',.45,.75)]:[])],fx:v==='foret'?['fire',['#f4ff9a','#c8ff7a']]:['shooting',['#fff']]}};
 function archetype(k,s){const c=FLAGC[s.toUpperCase()]||PALS[Math.floor(rng(s)()*PALS.length)];return ARCH[k](s,c.length>1?c:[c[0],'#ffcf33'])}
 const MIROIR=new Set(['plage','jungle','montagne','vieilleville','port','desert','savane']);
 function sceneOf(cc){if(SCENES[cc])return SCENES[cc]();const k=TYPEOF[cc]||'vieilleville',s=cc.toLowerCase();if(k==='hkg')return SCENES.HK();const sc=archetype(k,s);if(MIROIR.has(k)&&rng(s+'m')()>.5)sc.l=sc.l.map(x=>`<g transform="matrix(-1 0 0 1 1600 0)">${x}</g>`);return sc}
 // Décor d'un lieu : celui de son pays s'il est cité, sinon un décor type dont la graine est son nom
-function sceneLieu(d){const k=d.sc||'vieilleville';return SCENES[k]?SCENES[k]():k==='ski'?ARCH.ski(d.k,[],d.bal):archetype(k,d.k)}
+function sceneLieu(d){const k=d.sc||'vieilleville';return d.type==='bivouac'?ARCH.bivouac(d.k,k):SCENES[k]?SCENES[k]():k==='ski'?ARCH.ski(d.k,[],d.bal):archetype(k,d.k)}
 // Assemble le SVG complet. nom : écrit dans le ciel, derrière les monuments.
 function sceneSVG(cc,nom,visW=1600,top=0,sc=sceneOf(cc)){
  const [g,u]=grad(sc.sky[0],sc.sky[1]);
