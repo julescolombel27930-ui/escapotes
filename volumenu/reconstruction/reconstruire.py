@@ -122,7 +122,15 @@ def poses(photos, travail):
     dire("poses", 0.3)
     pycolmap.match_exhaustive(base, device=pycolmap.Device.cpu)
     dire("poses", 0.6)
-    recs = pycolmap.incremental_mapping(base, photos, travail / "sfm")
+    # réglages allégés : même précision mesurée, presque deux fois plus rapide
+    opt = pycolmap.IncrementalPipelineOptions()
+    opt.ba_global_max_num_iterations = 20
+    opt.ba_global_max_refinements = 2
+    opt.ba_local_max_num_iterations = 15
+    opt.ba_local_max_refinements = 1
+    opt.ba_global_frames_ratio = opt.ba_global_points_ratio = 1.4
+    opt.extract_colors = False
+    recs = pycolmap.incremental_mapping(base, photos, travail / "sfm", opt)
     if not recs:
         raise Echec("Impossible de relier les images entre elles. Recommencez plus lentement, "
                     "avec plus de lumière, en gardant tout le plat dans l'image.")
@@ -395,7 +403,7 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
         rb, hb = bord
         d = np.hypot(pts[:, 0], pts[:, 2])
         ok = (pts[:, 1] > -0.25 * rb) & (pts[:, 1] < 1.2 * rb)
-        ok &= (d < 0.985 * rb) | ((d < 1.35 * rb) & (pts[:, 1] > hb + 0.07 * rb))
+        ok &= (d < 0.985 * rb) | ((d < 1.35 * rb) & (pts[:, 1] > hb + 0.12 * rb))
         n = temoins(pts, qui, rb / 40)
         total = len(np.unique(qui))
         ok &= n >= np.where(d < 0.985 * rb, max(3, 0.08 * total), max(6, 0.3 * total))
@@ -429,17 +437,24 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
         # garde que la matière vraiment mesurée, au-dessus du bord.
         dedans = d < rb
         comble = dedans & (v[:, 1] > -0.02 * rb) & (dist < 0.16 * rb)
-        dehors = ~dedans & (v[:, 1] > hb + 0.05 * rb) & (dist < 0.02 * rb)
+        dehors = ~dedans & (v[:, 1] > hb + 0.10 * rb) & (dist < 0.015 * rb)
         retirer = ~(comble | (dedans & (dist < 0.02 * rb)) | dehors)
     else:
         retirer = (haut < 0.010 * rayon) | (d > rayon) | (dist > 0.07 * rayon)
     m.remove_vertices_by_mask(retirer)
     m.remove_degenerate_triangles()
     if tourne:
-        # bord bien rond : les triangles à cheval sont ramenés sur le cercle
+        # bord bien rond : les triangles à cheval sont ramenés sur le cercle, et les
+        # lambeaux de décor collés au bord sont rabattus à sa hauteur
+        from assiette import debris, hauteur_bord
         v = np.asarray(m.vertices).copy()
         d = np.hypot(v[:, 0], v[:, 2])
-        bas = v[:, 1] < hb + 0.05 * rb
+        plan = hauteur_bord(p, rb, v)
+        k = debris(v, np.asarray(m.triangles), plan, rb)
+        v[k, 1] = plan[k]
+        bas = v[:, 1] < hb + 0.10 * rb
+        ourlet = (d > 0.95 * rb) & bas
+        v[ourlet, 1] = np.minimum(v[ourlet, 1], plan[ourlet] + 0.012 * rb)
         t = np.asarray(m.triangles)
         hors = (d > 0.985 * rb) & bas
         m.remove_triangles_by_mask(hors[t].all(1))
@@ -477,6 +492,23 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
 
 
 # --- 5. Fichiers finaux ------------------------------------------------------
+
+def eclaircir(tex):
+    """Relève l'exposition d'une prise de vue sombre, sans toucher aux teintes.
+
+    Une photo déjà lumineuse reste telle quelle.
+    """
+    lum = tex.max(2)
+    haut = np.percentile(lum[lum > 8], 97) if (lum > 8).any() else 255
+    gain = float(np.clip(235 / haut, 1.0, 1.7))
+    if gain < 1.03:
+        return tex
+    x = tex.astype(np.float32) * gain
+    # au-dessus de 200, on comprime au lieu d'écrêter
+    m = x.max(2, keepdims=True)
+    doux = np.where(m > 200, 200 + 55 * (1 - np.exp(-(m - 200) / 55)), m)
+    return (x * doux / np.maximum(m, 1e-3)).clip(0, 255).astype(np.uint8)
+
 
 def ecrire_glb(chemin, v, n, f, uv, texture):
     import trimesh
@@ -570,7 +602,7 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
     milieu = np.array([(v[:, 0].min() + v[:, 0].max()) / 2, v[:, 1].min(),
                        (v[:, 2].min() + v[:, 2].max()) / 2])
     final = (v - milieu) * e
-    rgb = cv2.cvtColor(tex, cv2.COLOR_BGR2RGB)
+    rgb = eclaircir(cv2.cvtColor(tex, cv2.COLOR_BGR2RGB))
     ecrire_glb(sortie / "plat.glb", final[orig], nv[orig], f2, uv, rgb)
     from apercu import rendre
     rendre(sortie / "apercu.webp", final[orig], f2, uv, rgb)

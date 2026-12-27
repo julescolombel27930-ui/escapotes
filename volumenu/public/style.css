@@ -89,7 +89,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0 } legend { font-weight
 .ch-nom { font-weight: 800; font-stretch: 112%; font-size: 1.25rem; line-height: 1.1 } .ch-qr { width: 62% } .ch-qr svg { display: block; width: 100%; height: auto } .ch-dire { font-size: .92rem } .ch-table { font-weight: 700; color: var(--cobalt) }
 @media print {
   @page { size: A4; margin: 10mm } .haut, .pas-imprimer { display: none !important } body, .gestion main { background: #fff; padding: 0; max-width: none }
-  .chevalets { grid-template-columns: 1fr 1fr; gap: 8mm; margin: 0 } .chevalet { height: 131mm; align-content: center; print-color-adjust: exact; -webkit-print-color-adjust: exact } .chevalet:nth-child(4n) { break-after: page } .ch-nom { font-size: 20pt }
+  .chevalets { grid-template-columns: 88mm 88mm; justify-content: space-between; gap: 8mm; margin: 0 } .chevalet { height: 131mm; align-content: center; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact } .ch-qr { width: 66mm } .ch-nom { font-size: 20pt }
 }
 
 /* Vitrine */

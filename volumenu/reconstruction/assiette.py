@@ -40,6 +40,43 @@ def trouver_bord(vues, rayon):
     return meilleur
 
 
+def hauteur_bord(pts, bord, ou):
+    """Hauteur du bord de l'assiette à l'aplomb des points `ou`, assiette penchée comprise."""
+    d = np.hypot(pts[:, 0], pts[:, 2]) / bord
+    q = pts[(d > 0.92) & (d < 0.98)]
+    if len(q) < 60:
+        return np.full(len(ou), np.inf)
+    A = np.c_[q[:, 0], q[:, 2], np.ones(len(q))]
+    garde = np.abs(q[:, 1] - np.median(q[:, 1])) < 0.08 * bord
+    for _ in range(4):
+        plan = np.linalg.lstsq(A[garde], q[garde, 1], rcond=None)[0]
+        reste = q[:, 1] - A @ plan
+        garde = np.abs(reste) < max(2 * np.median(np.abs(reste)), 0.005 * bord)
+    return np.c_[ou[:, 0], ou[:, 2], np.ones(len(ou))] @ plan
+
+
+def debris(v, f, plan, bord):
+    """Sommets dressés sur le bord sans tenir au plat : des bouts de décor, pas une frite.
+
+    Un aliment qui déborde vient de l'intérieur de l'assiette. Ce qui reste cantonné au
+    bord extérieur a été filmé derrière elle.
+    """
+    import open3d as o3d
+    hors = np.zeros(len(v), bool)
+    dresse = v[:, 1] > plan + 0.03 * bord
+    f = f[dresse[f].any(1)]
+    if not len(f):
+        return hors
+    m = o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(v), o3d.utility.Vector3iVector(f))
+    lab = np.asarray(m.cluster_connected_triangles()[0])
+    d = np.where(dresse, np.hypot(v[:, 0], v[:, 2]) / bord, np.nan)[f]
+    for k in np.unique(lab):
+        q = d[lab == k]
+        if np.nanmin(q) > 0.85 and np.nanmax(q) > 0.95:
+            hors[f[lab == k]] = True
+    return hors & dresse
+
+
 def dessous(pts, bord, couleur=(222, 226, 230)):
     """Sous-face plausible : elle suit le creux de l'assiette, un peu plus bas.
 

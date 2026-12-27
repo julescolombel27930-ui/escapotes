@@ -41,15 +41,21 @@ def rendre(chemin, sommets, faces, uv, texture, cote=800, theta=25, phi=58, cham
     T = texture.shape[0]
     p = q * T - 0.5
     coul = prelever(texture, p[:, 0], p[:, 1])
-    # ombre posée au sol : l'empreinte du plat, floutée
+    # ombre posée au sol : l'empreinte du pied, plus un voile sous tout le plat
     sol = sommets[:, 1].min()
     G, larg = 256, np.abs(sommets[:, [0, 2]] - milieu[[0, 2]]).max() * 1.6
     emp = np.zeros((G, G), np.uint8)
     g = ((sommets[:, [0, 2]] - milieu[[0, 2]]) / larg * 0.5 + 0.5) * G
-    for tri in g[faces[:: max(1, len(faces) // 30000)]]:
+    pied = np.zeros_like(emp)
+    creux = sommets[faces, 1].min(1) < sol + 0.12 * np.ptp(sommets[:, 1])
+    pas = max(1, len(faces) // 30000)
+    for tri, bas in zip(g[faces[::pas]], creux[::pas]):
         cv2.fillConvexPoly(emp, tri.astype(np.int32), 255)
-    emp = cv2.morphologyEx(emp, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
-    ombre = cv2.GaussianBlur(emp, (0, 0), 7).astype(np.float32) / 255
+        if bas:
+            cv2.fillConvexPoly(pied, tri.astype(np.int32), 255)
+    emp, pied = (cv2.morphologyEx(x, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)).astype(np.float32)
+                 / 255 for x in (emp, pied))
+    ombre = 0.35 * cv2.GaussianBlur(emp, (0, 0), 12) + 0.75 * cv2.GaussianBlur(pied, (0, 0), 6)
     tz = (sol - oeil[1]) / np.minimum(dirs[..., 1], -1e-6)
     pos = oeil + dirs * tz[..., None]
     gx = (((pos[..., 0] - milieu[0]) / larg * 0.5 + 0.5) * G).astype(np.float32)

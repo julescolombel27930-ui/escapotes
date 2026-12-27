@@ -134,6 +134,21 @@ class AssietteQuiTourne(unittest.TestCase):
         n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
         self.assertLess(n[:, 1].sum(), 0, "tournée vers le bas")
 
+    def test_debris_du_bord_sans_toucher_a_la_frite(self):
+        n = 121
+        x, z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); d = np.hypot(x, z)
+        y = 0.05 * x + 0.1                                    # assiette un peu penchée
+        decor = (abs(z) < .06) & (x > .90)                    # posé sur le bord seulement
+        frite = (abs(x) < .06) & (z > .30)                    # part du centre et dépasse
+        v = np.stack([x, y + .2 * (decor | frite), z], -1).reshape(-1, 3)
+        i = np.arange(n * n).reshape(n, n); a, b, c, e = i[:-1, :-1], i[:-1, 1:], i[1:, :-1], i[1:, 1:]
+        f = np.concatenate([np.stack([a, c, b], -1).reshape(-1, 3), np.stack([b, c, e], -1).reshape(-1, 3)])
+        plat = (~(decor | frite) & (d < 1)).ravel()
+        plan = assiette.hauteur_bord(v[plat], 1.0, v)
+        self.assertLess(np.abs(plan - y.ravel()).max(), .003, "inclinaison retrouvée")
+        k = assiette.debris(v, f, plan, 1.0)
+        self.assertTrue(k[decor.ravel()].all()); self.assertFalse(k[frite.ravel()].any())
+
 
 class Messages(unittest.TestCase):
     def test_trop_peu_de_photos_donne_un_message_clair(self):
