@@ -195,12 +195,19 @@ class Couleurs(unittest.TestCase):
         blanc, vert = np.array([210, 210, 210]), np.array([60, 130, 50])
         tex = np.zeros((256, 256, 3)); tex[:] = blanc * lumiere; tex[100:160, 100:160] = vert * lumiere
         tex = tex.astype(np.uint8)
-        r = rc.equilibrer(tex, tex[:40, :40].reshape(-1, 3))
+        r = rc.equilibrer(tex, tex[:40, :40].reshape(-1, 3), tex.reshape(-1, 3))
         avant, apres = np.ptp(tex[10, 10].astype(int)), np.ptp(r[10, 10].astype(int))
         self.assertLess(apres, .6 * avant, "l'assiette blanchit"); self.assertGreater(apres, 0, "sans excès")
         self.assertEqual(int(r[130, 130].argmax()), 1, "le vert reste vert")
         neutre = np.full((64, 64, 3), 180, np.uint8)
-        np.testing.assert_array_equal(rc.equilibrer(neutre, neutre.reshape(-1, 3)), neutre)
+        np.testing.assert_array_equal(rc.equilibrer(neutre, neutre.reshape(-1, 3), neutre.reshape(-1, 3)), neutre)
+
+    def test_une_assiette_coloree_ne_deteint_pas(self):
+        for nom, bord in (("assiette bleue", (120, 160, 175)), ("croûte de pizza", (225, 185, 125))):
+            tex = np.zeros((256, 256, 3), np.uint8); tex[:] = bord
+            tex[80:180, 80:180] = (236, 234, 228)                         # burrata, mozzarella
+            r = rc.equilibrer(tex, tex[:40].reshape(-1, 3), tex.reshape(-1, 3))
+            np.testing.assert_allclose(r[130, 130].astype(int), tex[130, 130], atol=4, err_msg=nom)
 
 
 class Messages(unittest.TestCase):

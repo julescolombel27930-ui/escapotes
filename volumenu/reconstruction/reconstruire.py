@@ -523,19 +523,30 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None,
 
 # --- 5. Fichiers finaux ------------------------------------------------------
 
-def equilibrer(tex, temoin):
-    """Retire une partie de la dominante des ampoules et ravive le détail.
+def equilibrer(tex, temoin, plat):
+    """Retire une partie de la dominante orangée des ampoules et ravive le détail.
 
-    temoin : couleurs prélevées sur l'assiette, dont les zones claires servent de blanc. On
-    ne corrige qu'à 60 %, et jamais beaucoup : une assiette crème doit rester crème.
+    temoin : couleurs prélevées sur le bord de l'assiette ; plat : sur tout ce qui est filmé.
+    Les zones claires du bord servent de blanc, à deux conditions. La dominante doit être
+    chaude : un bord bleuté est une assiette bleue, pas une ampoule. Et si autre chose de clair
+    est déjà neutre (mozzarella, burrata), c'est que la lumière l'est aussi : on corrige
+    d'autant moins, sinon le fromage virerait au bleu.
     """
     x = tex.astype(np.float32)
-    t = temoin.astype(np.float32)
-    lum = t.max(1)
-    clair = (lum >= max(60, np.percentile(lum, 65))) & (t.min(1) > 0.5 * lum)
-    if clair.sum() > max(50, 0.05 * len(t)):
-        blanc = np.median(t[clair], 0)
-        x *= np.clip((blanc.mean() / blanc) ** 0.6, 0.85, 1.22)
+
+    def clairs(c, seuil):
+        c = c.astype(np.float32)
+        lum = c.max(1)
+        return c[(lum >= max(60, np.percentile(lum, seuil))) & (c.min(1) > 0.5 * lum) & (lum < 250)]
+
+    t = clairs(temoin, 65)
+    if len(t) > max(50, 0.05 * len(temoin)):
+        blanc = np.median(t, 0)
+        p = clairs(plat, 70)
+        if blanc[0] >= blanc[1] >= blanc[2] and blanc[2] < 0.97 * blanc[0] and len(p) > 50:
+            neutre = np.percentile(p[:, 2] / p[:, 0], 97)
+            force = np.clip(np.log(0.97 / neutre) / np.log(blanc[0] / blanc[2]), 0, 0.6)
+            x *= np.clip((blanc.mean() / blanc) ** force, 0.85, 1.22)
     s = 1.6 * tex.shape[0] / 2048
     gris = x @ np.float32([0.299, 0.587, 0.114])
     detail = gris - cv2.GaussianBlur(gris, (0, 0), s)
@@ -669,11 +680,12 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
     final = (v - milieu) * e
     rgb = cv2.cvtColor(tex, cv2.COLOR_BGR2RGB)
     dessus = np.unique(f2[:filmees])
+    i = np.clip((uv[dessus] * len(rgb)).astype(int), 0, len(rgb) - 1)
+    plat = temoin = rgb[i[:, 1], i[:, 0]]
     if bord:
         d = np.hypot(v[orig[dessus], 0], v[orig[dessus], 2])
-        dessus = dessus[(d > 0.78 * bord[0]) & (d < 0.96 * bord[0])]
-    i = np.clip((uv[dessus] * len(rgb)).astype(int), 0, len(rgb) - 1)
-    rgb = eclaircir(equilibrer(rgb, rgb[i[:, 1], i[:, 0]]))
+        temoin = plat[(d > 0.78 * bord[0]) & (d < 0.96 * bord[0])]
+    rgb = eclaircir(equilibrer(rgb, temoin, plat))
     ecrire_glb(sortie / "plat.glb", final[orig], nv[orig], f2, uv, rgb)
     from apercu import rendre
     rendre(sortie / "apercu.webp", final[orig], f2, uv, rgb)
