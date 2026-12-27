@@ -1,4 +1,6 @@
 /* Réglages propres à l'app installée */
+/* Toucher deux fois vite au même endroit ne zoome plus la page. Le défilement et le zoom à deux doigts restent */
+:where(*:not(input[type=range])){touch-action:manipulation}
 #appli{gap:10px}#appli[hidden]{display:none}#appli .btn{flex:1 1 auto}
 .etapes{display:grid;gap:12px;padding:0;margin:0;list-style:none;counter-reset:p}.etapes li{counter-increment:p;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;line-height:1.4}.etapes li:before{content:counter(p);font:400 18px/34px var(--t);text-align:center;background:var(--soleil);color:#07272e;border-radius:50%;height:34px}
 .code{font-size:19px;letter-spacing:.04em;white-space:nowrap;user-select:all;-webkit-user-select:all}
@@ -12,6 +14,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #pays .flotte{display:flex;gap:10px}
 /* Téléphone couché : les boutons de la carte passent en ligne, sans toucher « Surprends-nous » */
 @media(max-height:480px){.outils{grid-auto-flow:column}}
+/* Carte peu haute : les boutons passent sur deux colonnes, sans toucher « Au hasard » */
+@media(max-width:860px) and (min-height:481px) and (max-height:780px){.outils{grid-template-rows:repeat(4,46px);grid-auto-flow:column;direction:rtl}}
+@media(max-width:860px) and (min-height:481px) and (max-height:620px){.outils{grid-template-rows:repeat(3,46px)}}
 /* Création d'un voyage : le petit globe qui montre où c'est */
 .ici{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:center;background:var(--field);border-radius:22px;padding:14px 16px}.ici canvas{width:128px;height:128px;flex:none}.ici p{margin:0;line-height:1.35}.ici .ou{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;font-size:19px;margin-bottom:4px}.ici>div{min-width:0}.ici .ou b{overflow-wrap:anywhere;line-height:1.15}@media(max-width:359px){.ici{gap:12px;padding:12px}.ici canvas{width:92px;height:92px}.ici .ou{font-size:17px}}.ici .lien{min-height:40px;text-decoration:underline;font-weight:700}
 .pl .plus{display:grid;place-items:center}.pl .plus svg{width:20px}
