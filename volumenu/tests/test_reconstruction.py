@@ -178,6 +178,18 @@ class Couleurs(unittest.TestCase):
         nette = {**self.vue, "K": self.vue["K"] * 8}
         self.assertEqual(texture.finesse(self.v, self.f, [nette])[1], 4096)
 
+    def test_dominante_des_ampoules(self):
+        lumiere = np.array([1.0, .84, .70])                               # ampoules chaudes
+        blanc, vert = np.array([210, 210, 210]), np.array([60, 130, 50])
+        tex = np.zeros((256, 256, 3)); tex[:] = blanc * lumiere; tex[100:160, 100:160] = vert * lumiere
+        tex = tex.astype(np.uint8)
+        r = rc.equilibrer(tex, tex[:40, :40].reshape(-1, 3))
+        avant, apres = np.ptp(tex[10, 10].astype(int)), np.ptp(r[10, 10].astype(int))
+        self.assertLess(apres, .6 * avant, "l'assiette blanchit"); self.assertGreater(apres, 0, "sans excès")
+        self.assertEqual(int(r[130, 130].argmax()), 1, "le vert reste vert")
+        neutre = np.full((64, 64, 3), 180, np.uint8)
+        np.testing.assert_array_equal(rc.equilibrer(neutre, neutre.reshape(-1, 3)), neutre)
+
 
 class Messages(unittest.TestCase):
     def test_trop_peu_de_photos_donne_un_message_clair(self):

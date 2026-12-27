@@ -6,6 +6,8 @@ const mv = document.querySelector('#plat')
 if (mv) {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (calme) mv.removeAttribute('auto-rotate')
+  // la visionneuse baisse d'elle-même la définition d'affichage : on limite cette baisse
+  customElements.whenDefined('model-viewer').then(() => { customElements.get('model-viewer').minimumRenderScale = 0.79 })
   const traits = mv.querySelectorAll('.anneau line'), charge = mv.querySelector('.p-charge')
   mv.addEventListener('progress', e => {
     const n = Math.round(e.detail.totalProgress * traits.length)

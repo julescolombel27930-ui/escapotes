@@ -523,6 +523,25 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None,
 
 # --- 5. Fichiers finaux ------------------------------------------------------
 
+def equilibrer(tex, temoin):
+    """Retire une partie de la dominante des ampoules et ravive le détail.
+
+    temoin : couleurs prélevées sur l'assiette, dont les zones claires servent de blanc. On
+    ne corrige qu'à 60 %, et jamais beaucoup : une assiette crème doit rester crème.
+    """
+    x = tex.astype(np.float32)
+    t = temoin.astype(np.float32)
+    lum = t.max(1)
+    clair = (lum >= max(60, np.percentile(lum, 65))) & (t.min(1) > 0.5 * lum)
+    if clair.sum() > max(50, 0.05 * len(t)):
+        blanc = np.median(t[clair], 0)
+        x *= np.clip((blanc.mean() / blanc) ** 0.6, 0.85, 1.22)
+    s = 1.6 * tex.shape[0] / 2048
+    gris = x @ np.float32([0.299, 0.587, 0.114])
+    detail = gris - cv2.GaussianBlur(gris, (0, 0), s)
+    return (x + 0.7 * np.clip(detail, -25, 25)[..., None]).clip(0, 255).astype(np.uint8)
+
+
 def eclaircir(tex):
     """Relève l'exposition d'une prise de vue sombre, sans toucher aux teintes.
 
@@ -633,7 +652,13 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
     milieu = np.array([(v[:, 0].min() + v[:, 0].max()) / 2, v[:, 1].min(),
                        (v[:, 2].min() + v[:, 2].max()) / 2])
     final = (v - milieu) * e
-    rgb = eclaircir(cv2.cvtColor(tex, cv2.COLOR_BGR2RGB))
+    rgb = cv2.cvtColor(tex, cv2.COLOR_BGR2RGB)
+    dessus = np.unique(f2[:filmees])
+    if bord:
+        d = np.hypot(v[orig[dessus], 0], v[orig[dessus], 2])
+        dessus = dessus[(d > 0.78 * bord[0]) & (d < 0.96 * bord[0])]
+    i = np.clip((uv[dessus] * len(rgb)).astype(int), 0, len(rgb) - 1)
+    rgb = eclaircir(equilibrer(rgb, rgb[i[:, 1], i[:, 0]]))
     ecrire_glb(sortie / "plat.glb", final[orig], nv[orig], f2, uv, rgb)
     from apercu import rendre
     rendre(sortie / "apercu.webp", final[orig], f2, uv, rgb)
