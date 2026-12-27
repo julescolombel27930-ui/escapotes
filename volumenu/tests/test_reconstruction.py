@@ -20,6 +20,7 @@ sys.path.insert(0, str(RECON))
 import assiette  # noqa: E402
 import profondeur  # noqa: E402
 import reconstruire as rc  # noqa: E402
+import texture  # noqa: E402
 import video  # noqa: E402
 
 K = np.array([[500.0, 0, 240], [0, 500, 180], [0, 0, 1]])
@@ -148,6 +149,34 @@ class AssietteQuiTourne(unittest.TestCase):
         self.assertLess(np.abs(plan - y.ravel()).max(), .003, "inclinaison retrouvée")
         k = assiette.debris(v, f, plan, 1.0)
         self.assertTrue(k[decor.ravel()].all()); self.assertFalse(k[frite.ravel()].any())
+
+
+class Couleurs(unittest.TestCase):
+    """Un carré plat et texturé, vu de face."""
+    def setUp(self):
+        g = np.random.default_rng(3).integers(0, 255, (40, 40, 3)).astype(np.uint8)
+        self.tex = cv2.GaussianBlur(cv2.resize(g, (512, 512), interpolation=cv2.INTER_CUBIC), (0, 0), 2)
+        self.v = np.array([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], float)
+        self.f, self.uv = np.array([[0, 1, 2], [0, 2, 3]]), (self.v[:, :2] + 1) / 2
+        K = np.array([[600., 0, 319.5], [0, 600, 239.5], [0, 0, 1]])
+        self.vue = {"R": np.eye(3), "t": np.array([0, 0, 3.]), "centre": np.array([0, 0, -3.]), "K": K,
+                    "image": np.full((480, 640, 3), 90, np.uint8)}
+
+    def test_recalage_retrouve_un_decalage(self):
+        import open3d as o3d
+        scene = o3d.t.geometry.RaycastingScene()
+        scene.add_triangles(o3d.core.Tensor(self.v.astype(np.float32)), o3d.core.Tensor(self.f.astype(np.uint32)))
+        im, _, ok, _ = texture._vue_du_modele(scene, self.f, self.uv, self.tex, self.vue)
+        self.assertGreater(ok.mean(), .3)
+        self.vue["image"] = cv2.warpAffine(im, np.float32([[1, 0, 2.5], [0, 1, -1.5]]), (640, 480), borderMode=cv2.BORDER_REPLICATE)
+        flux, _ = texture.recaler(scene, self.f, self.uv, self.tex, self.vue)
+        np.testing.assert_allclose(np.median(flux[180:300, 260:380], (0, 1)), [2.5, -1.5], atol=.4)
+
+    def test_texture_a_la_mesure_des_images(self):
+        px, petite = texture.finesse(self.v, self.f, [self.vue])
+        self.assertAlmostEqual(px, 200, delta=1); self.assertEqual(petite, 2048)
+        nette = {**self.vue, "K": self.vue["K"] * 8}
+        self.assertEqual(texture.finesse(self.v, self.f, [nette])[1], 4096)
 
 
 class Messages(unittest.TestCase):

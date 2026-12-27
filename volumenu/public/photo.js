@@ -46,11 +46,12 @@ function envoyer(fichier, nom, avance = () => {}, essai = 0) {
     x.open('POST', api + '/photos'); x.send(f)
   })
 }
-/** Réduit une photo à 2048 px : dix fois moins lourd, sans perte utile au calcul. */
+/** Le calcul ne se sert de rien au-delà de cette définition : inutile de l'envoyer. */
+const COTE = 2560
 async function reduire(fichier) {
   try {
     const im = await createImageBitmap(fichier, { imageOrientation: 'from-image' })
-    const e = Math.min(1, 2048 / Math.max(im.width, im.height))
+    const e = Math.min(1, COTE / Math.max(im.width, im.height))
     const c = h('canvas', { width: Math.round(im.width * e), height: Math.round(im.height * e) })
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im.close()
     return await new Promise(ok => c.toBlob(b => ok(b ?? fichier), 'image/jpeg', 0.92))
@@ -58,7 +59,8 @@ async function reduire(fichier) {
 }
 
 // --- Accueil -------------------------------------------------------------------
-function accueil(etat, message) {
+const direct = !!navigator.mediaDevices?.getUserMedia
+function accueil(etat, message, secours = !direct) {
   const deja = etat.videos ? 'Une vidéo est déjà enregistrée pour ce plat.' : etat.photos ? `${etat.photos} photos sont déjà enregistrées pour ce plat.` : ''
   const choisir = (texte, classe, props) => {
     const input = h('input', { type: 'file', ...props, ariaLabel: texte })
@@ -73,8 +75,11 @@ function accueil(etat, message) {
       h('li', {}, h('b', { textContent: 'Un tour complet, en 30 secondes' }), "Poussez l'assiette par petits gestes, l'appareil ne bouge pas. Un second tour vu de plus haut améliore le résultat."),
       h('li', {}, h('b', { textContent: 'De la lumière, sans flash' }), "Près d'une fenêtre, ou sous la lumière du passe. Dans une salle sombre, les images sont floues."),
       h('li', {}, h('b', { textContent: 'Rien ne doit bouger dans le plat' }), "Dressez, filmez, puis servez. Retirez ce qui dépasse de l'assiette et risque de glisser.")),
-    choisir('Filmer le plat', '', { accept: 'video/*', capture: 'environment' }),
+    // Filmer ici garde toute la définition. L'appareil photo du téléphone, appelé depuis une page web, compresse souvent la vidéo.
+    secours ? choisir('Filmer le plat', '', { accept: 'video/*', capture: 'environment' })
+      : h('button', { className: 'bouton', textContent: 'Filmer le plat', onclick: () => viser(0, etat.photos + etat.videos > 0, true) }),
     choisir('Choisir une vidéo ou des photos', 'second', { accept: 'video/*,image/*', multiple: true }),
+    h('p', { className: 'discret', textContent: "Vidéo déjà prise ? Choisissez l'original, en 4K si possible. Une vidéo reçue par messagerie est compressée et le plat sera flou." }),
     h('p', { className: 'discret' }, "Assiette blanche et unie ? Posez-la sur un set à motifs ou un journal et ",
       h('button', { className: 'lien', textContent: `prenez ${OBJECTIF} photos en tournant autour`, onclick: () => viser(etat.videos ? 0 : etat.photos, etat.videos) }), '.'))
 }
@@ -109,12 +114,15 @@ const TOURS = [
   { n: 18, dire: 'Montez à mi-hauteur', aide: "Un deuxième tour, l'appareil penché vers le plat." },
   { n: 12, dire: 'Presque au-dessus', aide: 'Un dernier tour, vu du haut.' },
 ]
-async function viser(dejaPrises, effacer = false) {
+/** Le tour d'assiette : l'appareil ne bouge pas, on prend une image nette à chaque petit geste. */
+const ROTATION = { assez: 40, voulu: 60, dire: "Faites tourner l'assiette", aide: "Un tour complet, doucement. L'appareil reste immobile, le plat remplit le cercle." }
+
+async function viser(dejaPrises, effacer = false, tourne = false) {
   let flux
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error()
-    flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } })
-  } catch { return accueil(await appeler(''), "L'appareil photo n'est pas accessible. Autorisez-le dans les réglages du navigateur, ou choisissez une vidéo.") }
+    flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
+  } catch { return accueil(await appeler(''), "L'appareil photo n'est pas accessible. Autorisez-le dans les réglages du navigateur, ou choisissez une vidéo.", true) }
   if (effacer) await appeler('/photos', { method: 'DELETE' })
   const video = h('video', { autoplay: true, muted: true, playsInline: true, srcObject: flux })
   const mire = anneau(320), eclair = h('div', { className: 'eclair' }), consigne = h('p', { className: 'consigne', role: 'status' })
@@ -126,9 +134,13 @@ async function viser(dejaPrises, effacer = false) {
   let prises = dejaPrises, marche = false, erreur = null, fini = false
   const envois = new Set(), petit = h('canvas', { width: 96, height: 72 }), px = petit.getContext('2d', { willReadFrequently: true })
   let derniere = null, tDerniere = 0, nettetes = []
-  const tour = () => { let r = prises; for (const [i, t] of TOURS.entries()) { if (r < t.n) return { ...t, i, r }; r -= t.n } return null }
+  const but = tourne ? ROTATION.voulu : OBJECTIF, limite = tourne ? MAX : OBJECTIF
+  const tour = () => {
+    if (tourne) return prises < ROTATION.voulu ? ROTATION : { dire: 'Presque fini', aide: "Quand l'assiette est revenue à son point de départ, touchez « Tour terminé »." }
+     let r = prises; for (const [i, t] of TOURS.entries()) { if (r < t.n) return { ...t, i, r }; r -= t.n } return null }
   const dessiner = () => {
-    const t = tour(); remplir(mire, prises / OBJECTIF); compte.textContent = `${Math.min(prises, OBJECTIF)} sur ${OBJECTIF}`
+    const t = tour(); remplir(mire, prises / but); compte.textContent = tourne ? `${prises} images` : `${Math.min(prises, OBJECTIF)} sur ${OBJECTIF}`
+    if (tourne && marche) bouton.disabled = prises < ROTATION.assez
     if (t) consigne.replaceChildren(t.dire, h('small', { textContent: t.aide }))
   }
   /** Netteté et différence avec la photo précédente, sur une image miniature. */
@@ -136,41 +148,46 @@ async function viser(dejaPrises, effacer = false) {
     px.drawImage(video, 0, 0, 96, 72)
     const d = px.getImageData(0, 0, 96, 72).data, g = new Float32Array(96 * 72)
     for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11
-    let net = 0, ecart = 0
+    let net = 0, ecart = 0, n = 0
     for (let y = 1; y < 71; y++) for (let x = 1; x < 95; x++) { const i = y * 96 + x; net += Math.abs(4 * g[i] - g[i - 1] - g[i + 1] - g[i - 96] - g[i + 96]) }
-    if (derniere) for (let i = 0; i < g.length; i++) ecart += Math.abs(g[i] - derniere[i])
-    return { g, net, ecart: derniere ? ecart / g.length : 99 }
+    // au centre seulement : autour, la table ne bouge pas quand c'est l'assiette qui tourne
+    if (derniere) for (let y = 14; y < 58; y++) for (let x = 24; x < 72; x++) { const i = y * 96 + x; ecart += Math.abs(g[i] - derniere[i]); n++ }
+    return { g, net, ecart: derniere ? ecart / n : 99 }
   }
   async function prendre(g) {
     derniere = g; tDerniere = performance.now(); prises++
     eclair.classList.remove('on'); void eclair.offsetWidth; eclair.classList.add('on'); navigator.vibrate?.(15)
-    const c = h('canvas'), e = Math.min(1, 2048 / Math.max(video.videoWidth, video.videoHeight))
+    const c = h('canvas'), e = Math.min(1, COTE / Math.max(video.videoWidth, video.videoHeight))
     c.width = Math.round(video.videoWidth * e); c.height = Math.round(video.videoHeight * e); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height)
     const avant = TOURS.reduce((a, t) => (a.push((a.at(-1) ?? 0) + t.n), a), [])
-    if (avant.includes(prises) && prises < OBJECTIF) { marche = false; bouton.textContent = 'Continuer'; navigator.vibrate?.([60, 60, 60]) }
+    if (!tourne && avant.includes(prises) && prises < OBJECTIF) { marche = false; bouton.textContent = 'Continuer'; navigator.vibrate?.([60, 60, 60]) }
     dessiner()
     const envoi = new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92)).then(b => envoyer(b, 'plat.jpg')).catch(x => { erreur = x; prises--; dessiner() }).finally(() => envois.delete(envoi))
     envois.add(envoi)
-    if (prises >= OBJECTIF) terminer()
+    if (prises >= limite) terminer()
   }
   const boucle = () => {
     if (fini) return
-    if (marche && video.videoWidth && performance.now() - tDerniere > 700 && envois.size < 6) {
+    if (marche && video.videoWidth && performance.now() - tDerniere > (tourne ? 380 : 700) && envois.size < 6) {
       const a = analyser(); nettetes = [...nettetes.slice(-20), a.net]
       const mediane = [...nettetes].sort((x, y) => x - y)[nettetes.length >> 1]
-      if (a.ecart > 5 && a.net > 0.75 * mediane) prendre(a.g)
+      if (a.ecart > (tourne ? 3 : 5) && a.net > 0.75 * mediane) prendre(a.g)
     }
     setTimeout(boucle, 80)
   }
   const fermer = () => { fini = true; flux.getTracks().forEach(t => t.stop()); veille?.release(); ecran.remove() }
   async function terminer() {
     fermer()
-    montrer(h('div', { className: 'jauge' }, anneau(200, OBJECTIF), h('strong', { textContent: 'Envoi des dernières photos…', role: 'status' })))
+    montrer(h('div', { className: 'jauge' }, anneau(200, OBJECTIF), h('strong', { textContent: 'Envoi des dernières images…', role: 'status' })))
     await Promise.all(envois)
     const e = await appeler('').catch(() => null)
     e?.assez ? mesurer() : accueil(e ?? { photos: 0, videos: 0 }, erreur?.message ?? `Il manque des photos : ${e?.photos ?? 0} sur ${MIN} au minimum.`)
   }
-  bouton.onclick = () => { marche = !marche; bouton.textContent = marche ? 'Pause' : 'Continuer' }
+  bouton.onclick = () => {
+    if (tourne && marche) return terminer()
+    marche = !marche
+    if (tourne) { bouton.textContent = 'Tour terminé'; return dessiner() }
+    bouton.textContent = marche ? 'Pause' : 'Continuer' }
   sortir.onclick = async () => { if (prises >= MIN) return terminer(); fermer(); await Promise.all(envois); accueil(await appeler('')) }
   dessiner(); boucle()
 }

@@ -153,6 +153,7 @@ ${formulaire(q, { categorie_id: q.query.categorie, allergenes: [], regimes: [] }
 <form method="post" action="/gestion/plats/${p.id}/relancer"><button class="bouton second">Relancer avec les mêmes images</button></form>`}
 ${p.version ? html`<model-viewer src="/m/${p.id}/${p.version}/plat.glb" poster="/m/${p.id}/${p.version}/apercu.webp" alt="${p.nom} en 3D" camera-controls touch-action="pan-y" shadow-intensity="0.7" tone-mapping="neutral" min-camera-orbit="auto 5deg auto" max-camera-orbit="auto 88deg auto" camera-orbit="30deg 58deg auto"></model-viewer>
 <form method="post" action="/gestion/plats/${p.id}/afficher" class="ligne entre"><span>${p.en_3d ? 'Visible en 3D sur votre carte.' : 'La carte montre seulement la photo.'}</span><button class="bouton second">${p.en_3d ? 'Masquer la 3D' : 'Afficher la 3D'}</button></form>
+${e.definition && e.definition < 1800 && html`<p class="discret">Ce modèle vient d'images en ${e.definition} pixels, ce qui limite sa finesse. Pour un plat plus net, refaites la prise de vue avec « Filmer le plat », ou importez la vidéo 4K d'origine.</p>`}
 <details class="refaire"><summary>Refaire la prise de vue</summary>${photographier}</details>` : photographier}`
   }
   const pagePlat = async (q, p, valeurs, erreur) => cadre(q, q.resto, '', p.nom, html`

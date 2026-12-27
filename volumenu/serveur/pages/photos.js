@@ -15,14 +15,15 @@ export const compterFichiers = (db, platId) => db.un('SELECT COALESCE(SUM(1 - vi
 export function etatPlat(db, plat) {
   const { photos, videos } = compterFichiers(db, plat.id)
   const t = db.un('SELECT * FROM travaux WHERE plat_id = ? ORDER BY id DESC LIMIT 1', plat.id)
-  const poids = { tri: [0, 0.02], poses: [0.02, 0.28], relief: [0.3, 0.55], surface: [0.85, 0.08], couleurs: [0.93, 0.07], fini: [1, 0] }
+  const poids = { tri: [0, 0.02], poses: [0.02, 0.28], relief: [0.3, 0.55], surface: [0.85, 0.05], couleurs: [0.9, 0.1], fini: [1, 0] }
   const [debut, part] = poids[t?.etape] ?? [0, 0]
   let libelle = ''
   if (t?.etat === 'attente') {
     const devant = db.un(`SELECT COUNT(*) n FROM travaux WHERE etat IN ('attente', 'en_cours') AND id < ?`, t.id).n
     libelle = devant ? `En file d'attente, ${devant} plat${devant > 1 ? 's' : ''} avant le vôtre` : 'Le calcul va commencer'
   } else if (t?.etat === 'en_cours') libelle = ETAPES[t.etape] ?? 'Le calcul commence'
-  return { photos, videos, assez: videos > 0 || photos >= MIN_PHOTOS, etat: t?.etat ?? 'rien', progres: debut + part * (t?.progres ?? 0), libelle, erreur: t?.etat === 'echec' ? t.erreur : null, version: plat.version }
+  const definition = t?.etat === 'fini' && t.bilan ? JSON.parse(t.bilan).cote_image ?? null : null
+  return { photos, videos, assez: videos > 0 || photos >= MIN_PHOTOS, etat: t?.etat ?? 'rien', progres: debut + part * (t?.progres ?? 0), libelle, erreur: t?.etat === 'echec' ? t.erreur : null, version: plat.version, definition }
 }
 
 export default async function (app) {

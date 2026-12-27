@@ -16,7 +16,7 @@ npm run demo     # facultatif : une carte d'essai, sur /c/demo
 npm start        # http://localhost:3000
 ```
 
-Sous Linux, ajouter `apt install libegl1 libgl1 libgomp1`.
+Sous Linux, ajouter `apt install libegl1 libgl1 libgomp1 libusb-1.0-0`.
 
 L'appareil photo guidé et la réalité augmentée ne marchent qu'en **HTTPS**, ou sur `localhost`. Filmer avec l'appareil photo du téléphone marche partout.
 
@@ -46,7 +46,9 @@ Caddy s'occupe du certificat HTTPS. Compter 4 cœurs et 8 Go de mémoire : un pl
 1. **L'assiette tourne, le téléphone ne bouge pas.** Un tour complet en une trentaine de secondes, le plat entier dans l'image.
 2. **De la lumière, sans flash.** C'est ce qui change le plus le résultat.
 3. **Filmer d'assez bas**, vers 45°. Vu de dessus, les côtés du plat restent invisibles et le programme doit les inventer. Un second tour à une autre hauteur aide.
-4. **Assiette blanche et unie** : elle n'a pas de repères. La poser sur un set à motifs ou un journal, et tourner autour en prenant 50 photos.
+4. **La définition d'origine.** « Filmer le plat », dans l'application, prend des images nettes en haute définition. Pour une vidéo déjà faite, choisir l'original, en 4K si possible (sur iPhone : Réglages, Appareil photo, Enregistrement vidéo). Une vidéo passée par une messagerie est souvent réduite à 720p : le modèle ne peut pas être plus net qu'elle.
+5. **De près.** L'assiette doit remplir l'image.
+6. **Assiette blanche et unie** : elle n'a pas de repères. La poser sur un set à motifs ou un journal, et tourner autour en prenant 50 photos.
 
 Ce qui passe mal : le verre, le métal poli, les bouillons clairs, tout ce qui est transparent ou fait miroir.
 
@@ -63,7 +65,7 @@ Ce qui passe mal : le verre, le métal poli, les bouillons clairs, tout ce qui e
 3. **Angles de vue** : [COLMAP](https://colmap.github.io) retrouve d'où chaque image a été prise.
 4. **Relief** : stéréo PatchMatch écrite pour processeur ordinaire (`profondeur.py`).
 5. **Surface** : maillage, détourage, bord de l'assiette, mise à l'échelle (`assiette.py`).
-6. **Couleurs** : les images sont projetées sur le maillage. Un doigt ou un reflet qui contredit les autres vues est écarté (`texture.py`).
+6. **Couleurs** : chaque image est recalée au pixel près sur le modèle, puis projetée. La texture va jusqu'à 4096 px si les images le méritent. Un doigt ou un reflet qui contredit les autres vues est écarté (`texture.py`).
 
 Le dessous de l'assiette n'est jamais filmé : c'est une forme simple ajoutée pour ne pas voir à travers.
 

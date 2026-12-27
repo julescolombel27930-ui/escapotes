@@ -18,7 +18,11 @@ def prelever(image, x, y):
     return r.reshape(h * L, -1)[:n]
 
 
-def deplier(sommets, faces, taille):
+def deplier(sommets, faces, taille, filmees=None):
+    if filmees is not None and filmees < len(faces):
+        # la sous-face est unie : inutile de lui donner la moitié de la texture
+        sommets = sommets.copy()
+        sommets[np.unique(faces[filmees:])] *= 0.12
     atlas = xatlas.Atlas()
     atlas.add_mesh(sommets.astype(np.float32), faces.astype(np.uint32))
     carte = xatlas.ChartOptions()
@@ -37,6 +41,16 @@ def deplier(sommets, faces, taille):
         atlas.generate(carte, pose)
         origine, f, uv = atlas[0]
     return origine.astype(np.int64), f.astype(np.int64), uv.astype(np.float64)
+
+
+def finesse(sommets, faces, vues):
+    """Pixels d'image par unité de longueur sur le plat, et côté de texture qui les garde tous."""
+    milieu = sommets.mean(0)
+    px = np.percentile([v["K"][0, 0] / np.linalg.norm(v["centre"] - milieu) for v in vues], 75)
+    a, b, c = (sommets[faces[:, k]] for k in range(3))
+    aire = np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2
+    besoin = np.sqrt(aire / 0.6) * px  # le dépliage remplit environ 60 % du carré
+    return float(px), next((t for t in (2048, 3072) if t >= 0.85 * besoin), 4096)
 
 
 @njit(parallel=True, fastmath=True, cache=True)
@@ -68,7 +82,7 @@ def _rasteriser(uv, f, T):
 
 
 @njit(parallel=True, fastmath=True, cache=True)
-def _projeter(P, F, B1, B2, f, poids, K, R, t, img, flou, net_c, net_p, bas_c, bas_p):
+def _projeter(P, F, B1, B2, f, poids, K, R, t, img, flou, cale, ec, net_c, net_p, bas_c, bas_p):
     """Ajoute une photo : le flou est moyenné, le détail vient de la meilleure vue."""
     H, L = img.shape[:2]
     for i in prange(P.shape[0]):
@@ -83,12 +97,16 @@ def _projeter(P, F, B1, B2, f, poids, K, R, t, img, flou, net_c, net_p, bas_c, b
             continue
         u = K[0, 0] * x / z + K[0, 2]
         v = K[1, 1] * y / z + K[1, 2]
+        gx, gy = int(u * ec + 0.5), int(v * ec + 0.5)
+        if 0 <= gx < cale.shape[1] and 0 <= gy < cale.shape[0]:
+            u += cale[gy, gx, 0]
+            v += cale[gy, gx, 1]
         if not (u >= 1 and v >= 1 and u < L - 2 and v < H - 2):
             continue
         x0, y0 = int(u), int(v)
         ax, ay = u - x0, v - y0
         w2 = w * w
-        w16 = w2 ** 8
+        w16 = w2 ** 4
         bas_p[i] += w2
         net_p[i] += w16
         for k in range(3):
@@ -137,7 +155,7 @@ def _echantillonner(sommets, vue):
     q = sommets @ vue["R"].T + vue["t"]
     u = q[:, 0] / q[:, 2] * vue["K"][0, 0] + vue["K"][0, 2]
     v = q[:, 1] / q[:, 2] * vue["K"][1, 1] + vue["K"][1, 2]
-    doux = cv2.GaussianBlur(vue["image"], (0, 0), max(vue["image"].shape) / 400)
+    doux = cv2.GaussianBlur(vue["image"].astype(np.float32), (0, 0), max(vue["image"].shape) / 400)
     return prelever(doux, u, v)
 
 
@@ -173,29 +191,94 @@ def etendre(faces, couleur, connue):
     return c, ok > 0
 
 
+def _vue_du_modele(scene, f, uv, tex, vue, cote=960):
+    """Le modèle texturé, vu de la place de l'appareil. Hors du modèle : la photo elle-même."""
+    H, L = vue["image"].shape[:2]
+    e = min(1.0, cote / max(H, L))
+    h, l = round(H * e), round(L * e)
+    photo = cv2.resize(vue["image"], (l, h), interpolation=cv2.INTER_AREA).astype(np.uint8)
+    y, x = np.mgrid[0:h, 0:l].astype(np.float32)
+    K = vue["K"]
+    d = np.stack([((x + 0.5) / e - 0.5 - K[0, 2]) / K[0, 0],
+                  ((y + 0.5) / e - 0.5 - K[1, 2]) / K[1, 1], np.ones_like(x)], -1) @ vue["R"]
+    rayons = np.concatenate([np.broadcast_to(vue["centre"], d.shape), d], -1).astype(np.float32)
+    r = scene.cast_rays(o3d.core.Tensor(rayons))
+    t, b = r["primitive_ids"].numpy(), r["primitive_uvs"].numpy()
+    ok = t < len(f)
+    g = f[np.where(ok, t, 0)]
+    q = uv[g[..., 0]] * (1 - b.sum(-1))[..., None] + uv[g[..., 1]] * b[..., :1] + uv[g[..., 2]] * b[..., 1:]
+    T = tex.shape[0]
+    im = cv2.remap(tex, (q[..., 0] * T - 0.5).astype(np.float32),
+                   (q[..., 1] * T - 0.5).astype(np.float32), cv2.INTER_LINEAR)
+    im[~ok] = photo[~ok]
+    return im, photo, ok, e
+
+
+def recaler(scene, f, uv, tex, vue):
+    """Petit décalage, en pixels, qui remet chaque photo exactement sur le modèle.
+
+    Quelques pixels d'écart entre les photos suffisent à baver. Le relief et les poses ne sont
+    jamais parfaits : on mesure ce qui reste et on le compense.
+    """
+    im, photo, ok, e = _vue_du_modele(scene, f, uv, tex, vue)
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    dis.setUseMeanNormalization(True)
+    gris = [cv2.cvtColor(z, cv2.COLOR_BGR2GRAY) for z in (im, photo)]
+    flux = dis.calc(gris[0], gris[1], None)
+    borne = 0.012 * max(photo.shape)
+    n = np.linalg.norm(flux, axis=2)
+    m = (ok & (n < borne)).astype(np.float32)
+    s = max(photo.shape) / 250
+    poids = cv2.GaussianBlur(m, (0, 0), s)
+    flux = cv2.GaussianBlur(flux * m[..., None], (0, 0), s) / np.maximum(poids, 1e-3)[..., None]
+    flux[poids < 0.05] = 0
+    return (flux / e).astype(np.float32), e
+
+
+def _composer(vues, poids, cales, P, F, B1, B2, f, origine, avance):
+    n = len(P)
+    net_c, bas_c, net_p, bas_p = np.zeros((n, 3)), np.zeros((n, 3)), np.zeros(n), np.zeros(n)
+    for i, (vue, w) in enumerate(zip(vues, poids)):
+        img = vue["image"].astype(np.float32)
+        flou = cv2.GaussianBlur(img, (0, 0), max(img.shape) / 150)
+        cale, e = cales[i] if cales else (np.zeros((1, 1, 2), np.float32), 0.0)
+        _projeter(P, F, B1, B2, f, w[origine], vue["K"], vue["R"], vue["t"],
+                  img, flou, cale, e, net_c, net_p, bas_c, bas_p)
+        avance((i + 1) / len(vues))
+    return net_c, net_p, bas_c, bas_p
+
+
 def texturer(sommets, normales, faces, filmees, vues, taille, avance=lambda x: None):
     """filmees : nombre de faces issues des images ; les suivantes (sous-face) sont unies.
-    vues : liste de dicts {image (BGR float32), K, R, t, centre, nettete}."""
-    origine, f, uv = deplier(sommets, faces, taille)
+    vues : liste de dicts {image (BGR), K, R, t, centre, nettete}."""
+    origine, f, uv = deplier(sommets, faces, taille, filmees)
+    poids = [w for _, w in visibilite(sommets, normales, faces, vues)]
+    poids, mediane, connue = ecarter_intrus(sommets, vues, poids)
+    fond, _ = etendre(faces[:filmees], mediane, connue)
+    commun = (sommets, faces, filmees, vues, origine, f, uv, poids, mediane, connue, fond)
+    # premier jet, pour savoir de combien chaque photo est à côté, puis la vraie texture
+    tex, _ = _une_texture(*commun, min(taille, 2048), None, lambda x: avance(0.25 * x))
+    scene = o3d.t.geometry.RaycastingScene()
+    scene.add_triangles(o3d.core.Tensor(sommets[origine].astype(np.float32)),
+                        o3d.core.Tensor(f.astype(np.uint32)))
+    cales = []
+    for i, vue in enumerate(vues):
+        cales.append(recaler(scene, f, uv, tex, vue))
+        avance(0.25 + 0.4 * (i + 1) / len(vues))
+    tex, part = _une_texture(*commun, taille, cales, lambda x: avance(0.65 + 0.35 * x))
+    return origine, f, uv, tex, part
+
+
+def _une_texture(sommets, faces, filmees, vues, origine, f, uv, poids, mediane, connue, fond,
+                 taille, cales, avance):
     face, b1, b2 = _rasteriser(uv, f, taille)
     plein = face >= 0
     F, B1, B2 = face[plein], b1[plein], b2[plein]
     p3 = sommets[origine]
     P = ((1 - B1 - B2)[:, None] * p3[f[F, 0]] + B1[:, None] * p3[f[F, 1]]
          + B2[:, None] * p3[f[F, 2]]).astype(np.float64)
-    n = len(P)
-    net_c, bas_c = np.zeros((n, 3)), np.zeros((n, 3))
-    net_p, bas_p = np.zeros(n), np.zeros(n)
-    poids = [w for _, w in visibilite(sommets, normales, faces, vues)]
-    poids, mediane, connue = ecarter_intrus(sommets, vues, poids)
-    for i, (vue, w) in enumerate(zip(vues, poids)):
-        img = vue["image"]
-        flou = cv2.GaussianBlur(img, (0, 0), max(img.shape) / 150)
-        _projeter(P, F, B1, B2, f, w[origine], vue["K"], vue["R"], vue["t"],
-                  img, flou, net_c, net_p, bas_c, bas_p)
-        avance((i + 1) / len(vues))
+    net_c, net_p, bas_c, bas_p = _composer(vues, poids, cales, P, F, B1, B2, f, origine, avance)
     vu = bas_p > 1e-3
-    fond, _ = etendre(faces[:filmees], mediane, connue)
     fond = fond[origine]
     couleur = ((1 - B1 - B2)[:, None] * fond[f[F, 0]] + B1[:, None] * fond[f[F, 1]]
                + B2[:, None] * fond[f[F, 2]])
@@ -214,7 +297,7 @@ def texturer(sommets, normales, faces, filmees, vues, taille, avance=lambda x: N
     masque[plein] = 255
     # on déborde autour des îlots pour éviter les lisérés au rendu
     tex = _boucher(tex, masque)
-    return origine, f, uv, tex, float(vu[~uni].mean())
+    return tex, float(vu[~uni].mean())
 
 
 def _boucher(tex, masque):

@@ -32,6 +32,8 @@ Image.MAX_IMAGE_PIXELS = 120_000_000
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MIN_PHOTOS = 20
 NB_IMAGES_VIDEO = 70
+COTE_POSES = 1600     # plus grand n'affine pas les angles de vue, et coûte cher
+COTE_COULEURS = 2560  # au-delà, la mémoire enfle sans gain visible sur un téléphone
 
 
 class Echec(Exception):
@@ -60,8 +62,11 @@ def preparer(dossier, travail, cote_max):
                         "40 secondes.")
     if len(fichiers) < MIN_PHOTOS:
         raise Echec(f"Il faut au moins {MIN_PHOTOS} photos, il y en a {len(fichiers)}.")
-    sortie = travail / "photos"
+    # Les angles de vue se calculent très bien en petit. Les couleurs, elles, viennent de
+    # la version haute définition, gardée à part.
+    sortie, hd = travail / "photos", travail / "hd"
     sortie.mkdir(exist_ok=True)
+    hd.mkdir(exist_ok=True)
 
     def une(arg):
         i, f = arg
@@ -69,8 +74,11 @@ def preparer(dossier, travail, cote_max):
             im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
         except Exception:
             return None
-        im.thumbnail((cote_max, cote_max), Image.LANCZOS)
         nom = f"{i:03d}.jpg"
+        im.thumbnail((cote_max, cote_max), Image.LANCZOS)
+        if max(im.size) > COTE_POSES:
+            im.save(hd / nom, quality=95)
+            im.thumbnail((COTE_POSES, COTE_POSES), Image.LANCZOS)
         im.save(sortie / nom, quality=95)
         gris = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2GRAY)
         h, l = gris.shape
@@ -142,6 +150,13 @@ def poses(photos, travail):
                     "un tour complet. Si l'assiette est unie, posez-la sur un set à motifs et "
                     "tournez autour.")
     rec.write(travail / "sfm")
+    noms_hd = {p.name for p in (travail / "hd").glob("*.jpg")}
+    if noms_hd >= {im.name for im in rec.images.values()}:
+        photos = travail / "hd"
+        for im in rec.images.values():
+            l, h = Image.open(photos / im.name).size
+            rec.cameras[im.camera_id].rescale(l, h)
+        rec.write(travail / "sfm")
     pycolmap.undistort_images(travail / "plat", travail / "sfm", photos)
     masques = dict(zip(noms, decor)) if tourne else None
     return pycolmap.Reconstruction(travail / "plat" / "sparse"), n, total, masques
@@ -455,6 +470,12 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
         bas = v[:, 1] < hb + 0.10 * rb
         ourlet = (d > 0.95 * rb) & bas
         v[ourlet, 1] = np.minimum(v[ourlet, 1], plan[ourlet] + 0.012 * rb)
+        # et la lèvre elle-même devient une courbe lisse : au bord, le relief mesuré hésite
+        # entre l'assiette et la table, ce qui dessinait des dents de scie
+        levre = (d > 0.95 * rb) & (d < rb) & bas
+        ecart = np.clip(np.median((v[:, 1] - plan)[levre]), -0.03 * rb, 0.012 * rb) if levre.any() else 0
+        k = np.clip((d / rb - 0.945) / 0.03, 0, 1) * bas
+        v[:, 1] += k * (plan + ecart - v[:, 1])
         t = np.asarray(m.triangles)
         hors = (d > 0.985 * rb) & bas
         m.remove_triangles_by_mask(hors[t].all(1))
@@ -477,7 +498,16 @@ def surface(pts, nrm, qui, rayon, triangles, bord=None, marque=lambda nom: None)
     m.remove_unreferenced_vertices()
     m = m.filter_smooth_taubin(5)
     if len(m.triangles) > triangles:
-        m = m.simplify_quadric_decimation(triangles)
+        m = m.simplify_quadric_decimation(triangles, boundary_weight=30.0 if tourne else 1.0)
+    if tourne:  # le lissage et l'allègement ont un peu grignoté le cercle
+        v = np.asarray(m.vertices).copy()
+        d = np.hypot(v[:, 0], v[:, 2])
+        aretes = np.sort(np.concatenate([np.asarray(m.triangles)[:, i] for i in ([0, 1], [1, 2], [2, 0])]), 1)
+        u, n = np.unique(aretes, axis=0, return_counts=True)
+        k = np.unique(u[n == 1])
+        k = k[(d[k] > 0.96 * rb) & (d[k] < rb) & (v[k, 1] < hb + 0.10 * rb)]
+        v[k] *= np.c_[0.985 * rb / d[k], np.ones(len(k)), 0.985 * rb / d[k]]
+        m.vertices = o3d.utility.Vector3dVector(v)
     m.remove_degenerate_triangles()
     m.remove_duplicated_vertices()
     m.remove_unreferenced_vertices()
@@ -544,7 +574,7 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
     for im in sorted((rec.images[i] for i in rec.reg_image_ids()), key=lambda i: i.name):
         T = im.cam_from_world() if callable(im.cam_from_world) else im.cam_from_world
         R, tr = T.rotation.matrix(), np.array(T.translation)
-        img = cv2.imread(str(travail / "plat" / "images" / im.name)).astype(np.float32)
+        img = cv2.imread(str(travail / "plat" / "images" / im.name))
         vues.append({"nom": im.name, "image": img, "R": R, "t": tr, "centre": -R.T @ tr,
                      "K": rec.cameras[im.camera_id].calibration_matrix(),
                      "nettete": nettete.get(im.name, 1.0)})
@@ -586,8 +616,9 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
 
     t = time.time()
     dire("couleurs", 0)
-    from texture import texturer
-    orig, f2, uv, tex, couvert = texturer(v, nv, f, filmees, vues, args.texture,
+    from texture import finesse, texturer
+    px, taille = finesse(v, f[:filmees], vues)
+    orig, f2, uv, tex, couvert = texturer(v, nv, f, filmees, vues, args.texture or taille,
                                           lambda x: dire("couleurs", x))
     chrono("couleurs", t)
 
@@ -610,6 +641,7 @@ def reconstruire(photos, sortie, largeur_cm, travail, args):
     bilan = {
         "assiette_tournee": tourne, "photos_recues": recues, "photos_nettes": gardees, "photos_reliees": reliees,
         "points": int(nuage), "triangles": int(len(f2)), "surface_vue": round(couvert, 3),
+        "cote_image": max(vues[0]["image"].shape), "pixels_par_cm": round(px / e / 100, 1), "texture": tex.shape[0],
         "dimensions_cm": [round(float(x), 1) for x in dim],
         "poids_octets": (sortie / "plat.glb").stat().st_size,
         "duree_s": round(time.time() - debut, 1), "temps_s": temps,
@@ -624,10 +656,10 @@ def main():
     p.add_argument("--photos", required=True)
     p.add_argument("--sortie", required=True)
     p.add_argument("--largeur-cm", type=float, required=True, help="largeur réelle du plat")
-    p.add_argument("--cote-photo", type=int, default=1600)
+    p.add_argument("--cote-photo", type=int, default=COTE_COULEURS)
     p.add_argument("--cote-relief", type=int, default=800)
     p.add_argument("--triangles", type=int, default=60000)
-    p.add_argument("--texture", type=int, default=2048)
+    p.add_argument("--texture", type=int, default=0, help="côté de la texture (0 : selon la finesse des images)")
     p.add_argument("--garder", help="garder les fichiers intermédiaires dans ce dossier")
     a = p.parse_args()
     sortie = Path(a.sortie)

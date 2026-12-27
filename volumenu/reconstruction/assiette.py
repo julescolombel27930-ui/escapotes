@@ -97,9 +97,12 @@ def dessous(pts, bord, couleur=(222, 226, 230)):
     # sous le plat dressé on ne voit pas le fond : il est au plus aussi haut que le bord du creux
     h = np.minimum(h, np.minimum.accumulate(h[::-1])[::-1])
     h = np.convolve(np.pad(h, 2, "edge"), np.ones(5) / 5, "valid")
-    ep = 0.035 * bord
-    prof = [(0.985, np.interp(0.985, x, h))] + [(q, np.interp(q, x, h) - ep) for q in
-                                                (0.95, 0.88, 0.8, 0.7, 0.62)]
+    ep = 0.02 * bord
+    haut = np.interp(0.985, x, h)
+    # elle commence juste sous la lèvre, sans la toucher : seul le dessus dessine le bord.
+    # Puis elle rentre vite, pour une tranche fine comme celle d'une vraie assiette.
+    prof = [(0.980, haut - 0.006 * bord), (0.970, haut - ep)]
+    prof += [(q, np.interp(q, x, h) - ep) for q in (0.91, 0.84, 0.76, 0.68, 0.62)]
     fond = min(p[1] for p in prof) - 0.02 * bord
     prof += [(0.58, fond), (0.0, fond)]
     m = 96

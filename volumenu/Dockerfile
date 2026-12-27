@@ -5,12 +5,14 @@ RUN npm ci --omit=dev
 
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates python3.12 python3.12-venv libstdc++6 libegl1 libgl1 libgomp1 libx11-6 \
+      ca-certificates python3.12 python3.12-venv libstdc++6 libegl1 libgl1 libgomp1 libx11-6 libusb-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY reconstruction/requirements.txt reconstruction/
 RUN python3.12 -m venv /opt/python && /opt/python/bin/pip install --no-cache-dir -r reconstruction/requirements.txt
+# une bibliothèque système oubliée doit bloquer la construction, pas le premier plat
+RUN /opt/python/bin/python -c "import cv2, numba, open3d, PIL, pycolmap, trimesh, xatlas"
 COPY --from=node /app/node_modules node_modules
 COPY package.json ./
 COPY serveur serveur
