@@ -1,6 +1,6 @@
 // L'app s'ouvre sans réseau. Le code est pris en ligne d'abord, pour que chacun ait toujours la dernière version.
 // Changer ce numéro à chaque mise en ligne : les téléphones voient alors la nouvelle version
-const V = 'escapotes-6';
+const V = 'escapotes-7';
 const FIXE = /\/(lib|data|img|icones)\//;
 const BASE = ['./', 'manifest.webmanifest', 'css/app.css', 'css/scenes.css', 'css/appli.css',
   'js/countries.js', 'js/prices.js', 'js/kit.js', 'js/scenes.js', 'js/fx.js', 'js/sons.js', 'js/globe.js', 'js/lieux.js', 'js/saisons.js', 'js/calc.js', 'js/billets.js', 'js/endroits.js', 'js/config.js', 'js/nuage.js', 'js/store.js', 'js/app.js',

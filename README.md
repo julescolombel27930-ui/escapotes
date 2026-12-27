@@ -2,7 +2,7 @@
 
 La carte du monde d'un groupe de potes : pays visités en rouge, projets en bleu, budget de chaque voyage (trajet, logement, ski, repas), monnaies, coût de la vie et partage des dépenses.
 
-On peut avoir plusieurs groupes, chacun avec sa carte, ses voyages et ses comptes. Une catégorie Bivouac propose des spots connus à travers le monde, avec leur règle.
+On peut avoir plusieurs groupes, chacun avec sa carte, ses voyages et ses comptes. Une catégorie Bivouac propose des spots connus à travers le monde, avec leur règle. « Rando seulement » signale ceux où dormir dehors est interdit.
 
 C'est une app web installable : elle a son icône, s'ouvre en plein écran et marche sans réseau.
 

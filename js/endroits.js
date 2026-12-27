@@ -237,7 +237,7 @@ function fautes(a,b,m){if(Math.abs(a.length-b.length)>m)return 9;let p2,p=Array.
 const proche=(ks,q,m,loin)=>{let r=9;for(const k of ks){if(loin&&k[0]!==q[0])continue;for(const x of[k,k.slice(0,q.length),...(loin?[]:k.split(' ').filter(w=>w.length>3))])if(x.length>2)r=Math.min(r,fautes(q,x,m)+(x===k||x.length<q.length?0:.5))}return r};
 // Tout ce qui se cherche, du plus connu au moins connu. Un même nom dans un même pays ne sort qu'une fois
 function tout(){const o=COUNTRIES.map(r=>({k:r[0],o:CTRY[r[0]],p:0,ks:clesDe(CTRY[r[0]],r[2],...(SURNOMS[r[0]]||[]))}));const vus=new Set();
- const met=(x,k)=>{const ks=x.lieu?clesDe(x,x.nom,...(AUTRES[x.k]||[])):clesDe(x,x.nom,...(x.alias||[])),id=x.cc+ks[ks.length-1];if(vus.has(id))return;vus.add(id);o.push({k,o:x,p:x.pop||1,ks,aussi:x.lieu?[TYPE1[x.type],x.dom,x.reg&&REGIONS[x.reg]].filter(Boolean).map(cle):null})};
+ const met=(x,k)=>{const ks=x.lieu?clesDe(x,x.nom,...(AUTRES[x.k]||[])):clesDe(x,x.nom,...(x.alias||[])),id=x.cc+ks[ks.length-1];if(vus.has(id))return;vus.add(id);o.push({k,o:x,p:x.pop||1,ks,aussi:x.lieu?[genre(x),x.dom,x.reg&&REGIONS[x.reg]].filter(Boolean).map(cle):null})};
  for(const x of tousLieux())met(x,x.k);for(const x of CONNUS)met(x,x);for(const x of loin)met(x,x);return o}
 function chercher(t){const q0=cle(t),q=q0.replace(PETITS,'')||q0;if(!q)return{l:[],zones:[]};const T=tout(),n=x=>Math.min(accord(x.ks,q0),accord(x.ks,q),x.aussi&&q.length>2?(' '+x.aussi[0]+' ').includes(` ${q} `)?.5:accord(x.aussi,q)<3?1.5:9:9);
  let zones=q.length>2?Object.entries(GROUPES).map(z=>[z,accord(clesDe(z[1],z[0]),q0)]).filter(z=>z[1]<2).sort((a,b)=>a[1]-b[1]):[];zones=zones.slice(0,zones[0]?.[1]===0?1:3).map(z=>z[0]);

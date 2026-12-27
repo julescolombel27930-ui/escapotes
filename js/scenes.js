@@ -176,7 +176,7 @@ function archetype(k,s){const c=FLAGC[s.toUpperCase()]||PALS[Math.floor(rng(s)()
 const MIROIR=new Set(['plage','jungle','montagne','vieilleville','port','desert','savane']);
 function sceneOf(cc){if(SCENES[cc])return SCENES[cc]();const k=TYPEOF[cc]||'vieilleville',s=cc.toLowerCase();if(k==='hkg')return SCENES.HK();const sc=archetype(k,s);if(MIROIR.has(k)&&rng(s+'m')()>.5)sc.l=sc.l.map(x=>`<g transform="matrix(-1 0 0 1 1600 0)">${x}</g>`);return sc}
 // Décor d'un lieu : celui de son pays s'il est cité, sinon un décor type dont la graine est son nom
-function sceneLieu(d){const k=d.sc||'vieilleville';return d.type==='bivouac'?ARCH.bivouac(d.k,k):SCENES[k]?SCENES[k]():k==='ski'?ARCH.ski(d.k,[],d.bal):archetype(k,d.k)}
+function sceneLieu(d){const k=d.sc||'vieilleville';return d.type==='bivouac'&&!d.rando?ARCH.bivouac(d.k,k):SCENES[k]?SCENES[k]():k==='ski'?ARCH.ski(d.k,[],d.bal):archetype(k,d.k)}
 // Assemble le SVG complet. nom : écrit dans le ciel, derrière les monuments.
 function sceneSVG(cc,nom,visW=1600,top=0,sc=sceneOf(cc)){
  const [g,u]=grad(sc.sky[0],sc.sky[1]);
