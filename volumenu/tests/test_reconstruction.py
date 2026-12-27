@@ -1,0 +1,155 @@
+"""python -m unittest tests/test_reconstruction.py   (moins d'une minute)
+
+Des scènes fabriquées dont on connaît la réponse exacte : table, assiette ronde,
+appareil qui tourne ou assiette qui tourne.
+"""
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+RECON = Path(__file__).resolve().parent.parent / "reconstruction"
+sys.path.insert(0, str(RECON))
+
+import assiette  # noqa: E402
+import profondeur  # noqa: E402
+import reconstruire as rc  # noqa: E402
+import video  # noqa: E402
+
+K = np.array([[500.0, 0, 240], [0, 500, 180], [0, 0, 1]])
+
+
+def motif(graine, n=700):
+    rng = np.random.default_rng(graine)
+    im = np.zeros((n, n), np.float32)
+    for e in (6, 14, 40):
+        im += cv2.resize(rng.random((n // e, n // e)).astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC)
+    return (cv2.normalize(im, None, 0, 1, cv2.NORM_MINMAX) * 200 + 25).astype(np.float32)
+
+
+def camera(az, el, d=4.0):
+    a, e = math.radians(az), math.radians(el)
+    c = d * np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)])
+    z = -c / np.linalg.norm(c)
+    x = np.cross(z, [0, 1, 0]); x /= np.linalg.norm(x)
+    R = np.stack([x, np.cross(z, x), z])
+    return {"R": R, "t": -R @ c, "centre": c, "K": K, "nettete": 1.0}
+
+
+def photo(vue, table, plat, angle=0.0, rayon=1.0):
+    """Plan y=0 : un disque texturé (tourné de `angle`) posé sur une table texturée."""
+    v, u = np.mgrid[0:360, 0:480]
+    d = np.stack([(u - 240) / 500, (v - 180) / 500, np.ones(u.shape)], -1) @ vue["R"]
+    p = vue["centre"] - d * (vue["centre"][1] / d[..., 1])[..., None]
+    c, s = math.cos(angle), math.sin(angle)
+    def lire(tex, x, z, ech):
+        n = tex.shape[0]
+        return cv2.remap(tex, ((x / ech + .5) * n).astype(np.float32), ((z / ech + .5) * n).astype(np.float32),
+                         cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    x, z = p[..., 0], p[..., 2]
+    sur = np.hypot(x, z) < rayon
+    im = np.where(sur, lire(plat, c * x + s * z, -s * x + c * z, 2.2), lire(table, x, z, 6))
+    return np.repeat(im[..., None], 3, 2).astype(np.float32)
+
+
+class Geometrie(unittest.TestCase):
+    def test_table_retrouvee_malgre_le_plat_et_le_bruit(self):
+        rng = np.random.default_rng(1)
+        n = np.array([0.1, 0.98, -0.15]); n /= np.linalg.norm(n)
+        a = np.cross(n, [1, 0, 0]); a /= np.linalg.norm(a); b = np.cross(n, a)
+        table = rng.uniform(-1, 1, (800, 1)) * a + rng.uniform(-1, 1, (800, 1)) * b + rng.normal(0, .003, (800, 1)) * n
+        plat = rng.uniform(-.3, .3, (400, 3)) + .35 * n
+        m, o = rc.plan_table(np.r_[table, plat], np.array([0, 1.0, 0]), 0.012)
+        self.assertLess(math.degrees(math.acos(min(1, m @ n))), 0.5)
+        self.assertLess(abs(o @ n), 0.01)
+
+    def test_repere_vertical(self):
+        n = np.array([.3, .9, .2]); n /= np.linalg.norm(n)
+        Q = rc.repere_table(n)
+        np.testing.assert_allclose(Q @ n, [0, 1, 0], atol=1e-9)
+        np.testing.assert_allclose(Q @ Q.T, np.eye(3), atol=1e-9)
+        self.assertAlmostEqual(np.linalg.det(Q), 1)
+
+    def test_profondeur_exacte_sur_un_plan(self):
+        t, p = motif(1), motif(2)
+        vues = [camera(a, 50) for a in (0, 10, -10, 18)]
+        g = [np.ascontiguousarray(photo(v, t, p)[..., 0] / 255) for v in vues]
+        r, iK = vues[0], np.linalg.inv(K)
+        wmin, wmax = rc.bornes(K, g[0].shape, r["t"], 1.3)
+        A = np.array([K @ v["R"] @ r["R"].T @ iK for v in vues[1:]], np.float32)
+        b = np.array([K @ (v["t"] - v["R"] @ r["R"].T @ r["t"]) for v in vues[1:]], np.float32)
+        w, gx, gy = (np.zeros_like(g[0]) for _ in range(3))
+        c = profondeur.patchmatch(g[0], K, iK, np.stack(g[1:]), np.array([[360, 480]] * 3), A, b, wmin, wmax, w, gx, gy, 5, .5)
+        v, u = np.mgrid[0:360, 0:480]
+        d = np.stack([(u - 240) / 500, (v - 180) / 500, np.ones(u.shape)], -1) @ r["R"]
+        vrai = -r["centre"][1] / d[..., 1]
+        ok = (wmax > 0) & (c < .3)
+        self.assertGreater(ok.sum(), 0.6 * (wmax > 0).sum())
+        self.assertLess(np.median(np.abs(1 / w[ok] - vrai[ok]) / vrai[ok]), 0.002)
+
+
+class AssietteQuiTourne(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.t, cls.p = motif(3), motif(4)
+
+    def ecrire(self, dossier, tourne):
+        rng = np.random.default_rng(0)
+        for i in range(30):
+            v = camera(rng.normal(0, .4) if tourne else i * 12, 55 + rng.normal(0, .3))
+            cv2.imwrite(str(dossier / f"{i:02d}.png"), photo(v, self.t, self.p, math.radians(12 * i) if tourne else 0))
+        return sorted(dossier.glob("*.png"))
+
+    def test_distingue_les_deux_facons_de_filmer(self):
+        for tourne in (True, False):
+            with self.subTest(tourne=tourne), tempfile.TemporaryDirectory() as d:
+                masques, part = video.decor_immobile(self.ecrire(Path(d), tourne))
+                self.assertEqual(part > 0.18, tourne, part)
+                if tourne:
+                    h, l = masques[5].shape
+                    self.assertLess(masques[5][int(h * .45):int(h * .55), int(l * .45):int(l * .55)].mean(), .1, "le plat reste visible")
+
+    def test_bord_a_un_pour_cent(self):
+        vues = []
+        for i in range(36):
+            v = camera(10 * i, 60)
+            v["image"] = photo(camera(0, 60), self.t, self.p, math.radians(-10 * i), rayon=0.95)
+            vues.append(v)
+        # vu de l'assiette, c'est l'appareil qui tourne : même image, pose tournée
+        r, h, net = assiette.trouver_bord(vues, 1.0)
+        self.assertAlmostEqual(r, .95, delta=.02)
+        self.assertGreater(net, 1.3)
+
+    def test_sous_face_fermee_et_plus_basse(self):
+        a, r = np.random.default_rng(0).random((2, 9000)); a *= 2 * np.pi; r = np.sqrt(r)
+        pts = np.stack([r * np.cos(a), np.where(r > .7, (r - .7) * .3, 0), r * np.sin(a)], 1)
+        v, f = assiette.dessous(pts, 1.0)
+        self.assertLess(v[:, 1].min(), -.03); self.assertLess(f.max(), len(v))
+        n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        self.assertLess(n[:, 1].sum(), 0, "tournée vers le bas")
+
+
+class Messages(unittest.TestCase):
+    def test_trop_peu_de_photos_donne_un_message_clair(self):
+        with tempfile.TemporaryDirectory() as d:
+            cv2.imwrite(f"{d}/a.jpg", np.zeros((50, 50, 3), np.uint8))
+            r = subprocess.run([sys.executable, str(RECON / "reconstruire.py"), "--photos", d, "--sortie", d + "/s", "--largeur-cm", "27"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("au moins 20", json.loads(r.stdout.splitlines()[-1])["erreur"])
+
+    def test_video_illisible(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "a.mp4").write_bytes(b"\0\0\0\x18ftypmp42" + b"x" * 999)
+            r = subprocess.run([sys.executable, str(RECON / "reconstruire.py"), "--photos", d, "--sortie", d + "/s", "--largeur-cm", "27"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2, r.stderr[-500:])
+        self.assertIn("illisible", json.loads(r.stdout.splitlines()[-1])["erreur"])
+
+
+if __name__ == "__main__":
+    unittest.main()

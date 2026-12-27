@@ -1,0 +1,31 @@
+{
+  "name": "volumenu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "La carte des restaurants en 3D, à partir de photos, sur un simple QR code.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning serveur/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch-path=serveur serveur/index.js",
+    "ouvrier": "node --disable-warning=ExperimentalWarning serveur/ouvrier.js",
+    "demo": "node --disable-warning=ExperimentalWarning demo/installer.js",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@fastify/compress": "^9.4.3",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@google/model-viewer": "^4.4.0",
+    "fastify": "^5.12.10",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "three": "^0.183.2"
+  }
+}
