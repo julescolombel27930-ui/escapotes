@@ -278,6 +278,43 @@ def coherence(W, C, K, iK, Ws, Ks, Rrel, trel, tailles, seuil_px, seuil_z, cout_
     return compte
 
 
+@njit(parallel=True, fastmath=True, cache=True)
+def transparence(W, iK, Ws, Ks, Rrel, trel, tailles, marge):
+    """Compte, pour chaque pixel, les photos qui voient une surface sûre derrière lui.
+
+    Autour d'un plat, une assiette lisse n'offre aucun repère : elle hérite de la profondeur du
+    bord voisin et laisse des lambeaux en l'air. Une autre photo voit à travers.
+    """
+    H, L = W.shape
+    compte = np.zeros((H, L), np.int32)
+    for y in prange(H):
+        for x in range(L):
+            if W[y, x] <= 0:
+                continue
+            z = 1.0 / W[y, x]
+            X = (iK[0, 0] * x + iK[0, 2]) * z
+            Y = (iK[1, 1] * y + iK[1, 2]) * z
+            for s in range(Ws.shape[0]):
+                R, t, Kv = Rrel[s], trel[s], Ks[s]
+                zs = R[2, 0] * X + R[2, 1] * Y + R[2, 2] * z + t[2]
+                if zs <= 0:
+                    continue
+                u = int(Kv[0, 0] * (R[0, 0] * X + R[0, 1] * Y + R[0, 2] * z + t[0]) / zs + Kv[0, 2] + 0.5)
+                v = int(Kv[1, 1] * (R[1, 0] * X + R[1, 1] * Y + R[1, 2] * z + t[1]) / zs + Kv[1, 2] + 0.5)
+                if u < 1 or v < 1 or u >= tailles[s, 1] - 1 or v >= tailles[s, 0] - 1:
+                    continue
+                # tout le voisinage doit être derrière : le contour d'un objet fin est à garder
+                derriere = True
+                for dy in range(-1, 2):
+                    for dx in range(-1, 2):
+                        wv = Ws[s, v + dy, u + dx]
+                        if wv <= 0 or 1.0 / wv < zs * (1 + marge):
+                            derriere = False
+                if derriere:
+                    compte[y, x] += 1
+    return compte
+
+
 def normales(W, GX, GY, K):
     """Normales (repère caméra, tournées vers la caméra) de tous les pixels."""
     H, L = W.shape

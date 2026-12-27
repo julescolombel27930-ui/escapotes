@@ -327,7 +327,11 @@ def bornes(K, dim, cam, rayon):
 
 
 def profondeurs(vues, centre, rayon, cote, avance):
-    from profondeur import coherence, normales, patchmatch
+    return fusionner(vues, centre, *cartes_de_profondeur(vues, centre, rayon, cote, avance), avance)
+
+
+def cartes_de_profondeur(vues, centre, rayon, cote, avance):
+    from profondeur import normales, patchmatch
     niveaux = [niveau(vues, cote / 2), niveau(vues, cote)]
     choix = voisines(vues, centre)
     pile, dims, Ks = niveaux[-1]
@@ -364,18 +368,38 @@ def profondeurs(vues, centre, rayon, cote, avance):
         W[i, :g.shape[0], :g.shape[1]] = w
         cartes.append((w, c, normales(w, gx, gy, K), K, iK))
         avance((i + 1) / len(vues) * 0.92)
-    pts, nrm, qui = [], [], []
+    return cartes, W, dims, Ks
+
+
+def fusionner(vues, centre, cartes, W, dims, Ks, avance):
+    """Nuage de points : on garde ce que trois photos confirment et qu'aucune majorité ne dément."""
+    from profondeur import coherence, transparence
     ang = angles_entre(vues, centre)
+    Ks = np.asarray(Ks)
+    accord, sur = [None] * len(vues), np.zeros_like(W)
+
+    def autres(i, combien):
+        js = [int(j) for j in np.argsort(ang[i])[1:combien + 1] if cartes[int(j)] is not None]
+        Rr = np.array([vues[j]["R"] @ vues[i]["R"].T for j in js])
+        return js, Rr, np.array([vues[j]["t"] - R @ vues[i]["t"] for j, R in zip(js, Rr)])
+
+    for i in range(len(vues)):
+        if cartes[i] is None:
+            continue
+        w, c, _, K, iK = cartes[i]
+        js, Rr, tr = autres(i, 10)
+        accord[i] = coherence(w, c, K, iK, W[js], Ks[js], Rr, tr, dims[js], 1.5, 0.008, 0.55)
+        sur[i, :w.shape[0], :w.shape[1]] = np.where(accord[i] >= 3, w, 0)
+    pts, nrm, qui = [], [], []
     for i, v in enumerate(vues):
         if cartes[i] is None:
             continue
-        w, c, n, K, iK = cartes[i]
-        js = [int(j) for j in np.argsort(ang[i])[1:11] if cartes[int(j)] is not None]
-        Rr = np.array([vues[j]["R"] @ v["R"].T for j in js])
-        tr = np.array([vues[j]["t"] - R @ v["t"] for j, R in zip(js, Rr)])
-        cpt = coherence(w, c, K, iK, W[js], np.array([Ks[j] for j in js]), Rr, tr, dims[js],
-                        1.5, 0.008, 0.55)
-        ok = cpt >= 3
+        _, _, n, K, iK = cartes[i]
+        w = np.ascontiguousarray(sur[i, :n.shape[0], :n.shape[1]])
+        # toutes les photos ont voix au chapitre : ce sont les plus éloignées qui voient à travers
+        js, Rr, tr = autres(i, len(vues))
+        dement = transparence(w, iK, sur[js], Ks[js], Rr, tr, dims[js], 0.012)
+        ok = (w > 0) & ((dement < 2) | (dement < 0.5 * accord[i]))
         y, x = np.nonzero(ok)
         z = 1 / w[ok]
         p = np.stack([(x - K[0, 2]) / K[0, 0] * z, (y - K[1, 2]) / K[1, 1] * z, z], 1)

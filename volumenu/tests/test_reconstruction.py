@@ -163,6 +163,37 @@ class AssietteQuiTourne(unittest.TestCase):
         self.assertIsNone(assiette.assiette_ronde(np.r_[planche, table], 1.0), "une planche n'est pas ronde")
 
 
+class Fusion(unittest.TestCase):
+    """Un fond plat à 3 m, filmé par neuf appareils ; cinq d'entre eux croient voir un lambeau devant."""
+    def setUp(self):
+        self.K = K = np.array([[200., 0, 79.5], [0, 200, 59.5], [0, 0, 1]])
+        n = np.zeros((120, 160, 3), np.float32); n[..., 2] = -1
+        self.vues, self.W = [], np.full((9, 120, 160), 1 / 3, np.float32)
+        for i in range(9):
+            a = i * 2 * np.pi / 8
+            c = np.array([.3 * np.cos(a), .3 * np.sin(a), 0]) if i else np.zeros(3)
+            self.vues.append({"R": np.eye(3), "t": -c, "centre": c, "K": K})
+        self.cartes = [(None, np.zeros((120, 160), np.float32), n, K, np.linalg.inv(K))] * 9
+        self.dims, self.Ks = np.array([[120, 160]] * 9, np.int32), [K] * 9
+
+    def lambeau(self, dans):
+        """Pose un carré de 20 cm à 2,8 m dans ces vues, là où chacune le verrait."""
+        W = self.W.copy()
+        for i in dans:
+            x, y = self.K[:2, 2] - 200 * self.vues[i]["centre"][:2] / 2.8
+            W[i, round(y - 7):round(y + 8), round(x - 7):round(x + 8)] = 1 / 2.8
+        cartes = [(np.ascontiguousarray(w),) + c[1:] for w, c in zip(W, self.cartes)]
+        pts, _, _ = rc.fusionner(self.vues, np.array([0, 0, 3.]), cartes, W, self.dims, self.Ks, lambda x: None)
+        return (pts[:, 2] < 2.95).sum(), (pts[:, 2] > 2.95).sum()
+
+    def test_un_lambeau_que_les_autres_vues_traversent_disparait(self):
+        devant, fond = self.lambeau(range(5))
+        self.assertLess(devant, 60, "sur 1125 : quatre vues voient le fond à travers"); self.assertGreater(fond, 1e5)
+
+    def test_un_objet_que_presque_toutes_les_vues_montrent_reste(self):
+        self.assertGreater(self.lambeau(range(8))[0], 1500, "sur 1800 : une seule vue le dément")
+
+
 class Couleurs(unittest.TestCase):
     """Un carré plat et texturé, vu de face."""
     def setUp(self):
