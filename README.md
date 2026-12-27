@@ -46,6 +46,7 @@ Les valeurs de `firebaseConfig` ne sont pas secrètes. Ce qui protège les donn�
 - Forfaits de ski : tarifs publics 2026-2027 relevés sur le web en décembre 2026, sauf mention « estimation ».
 - Vols, hôtels, repas, sorties : estimations, à corriger avec « J'ai trouvé un prix ».
 - Bivouacs (`js/lieux.js`) : règles et prix relevés sur le web en décembre 2026. Ils changent, à revérifier avant de partir.
+- Billets (`js/billets.js`) : aéroports d'après [OurAirports](https://ourairports.com/data/), domaine public. Les liens ouvrent Google Flights, Kayak, SNCF Connect ou Google Maps, sans commission.
 - Taux de change : [exchange-api](https://github.com/fawazahmed0/exchange-api), mis à jour une fois par jour.
 
 ## Bibliothèques
