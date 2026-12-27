@@ -46,4 +46,4 @@ Les valeurs de `firebaseConfig` ne sont pas secrètes. Ce qui protège les donn�
 
 ## Bibliothèques
 
-[D3](https://d3js.org) et [TopoJSON](https://github.com/topojson/topojson-client) (ISC), [Firebase](https://github.com/firebase/firebase-js-sdk) (Apache 2.0), cartes [world-atlas](https://github.com/topojson/world-atlas) d'après Natural Earth.
+[D3](https://d3js.org) et [TopoJSON](https://github.com/topojson/topojson-client) (ISC), [Firebase](https://github.com/firebase/firebase-js-sdk) (Apache 2.0), cartes [world-atlas](https://github.com/topojson/world-atlas) d'après Natural Earth. La liste des régions et des villes (`data/endroits.json`) vient aussi de [Natural Earth](https://www.naturalearthdata.com), domaine public.
