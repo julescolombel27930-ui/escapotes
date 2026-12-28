@@ -1,0 +1,26 @@
+{
+ "assiette_tournee": false,
+ "photos_recues": 50,
+ "photos_nettes": 50,
+ "photos_reliees": 50,
+ "points": 638292,
+ "triangles": 61536,
+ "surface_vue": 0.988,
+ "cote_image": 1599,
+ "pixels_par_cm": 33.8,
+ "texture": 2048,
+ "dimensions_cm": [
+  32.0,
+  4.4,
+  32.0
+ ],
+ "poids_octets": 2402612,
+ "duree_s": 221.1,
+ "temps_s": {
+  "tri": 0.0,
+  "poses": 0.9,
+  "relief": 165.5,
+  "surface": 14.8,
+  "couleurs": 38.2
+ }
+}

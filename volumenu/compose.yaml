@@ -1,0 +1,17 @@
+# DOMAINE=carte.exemple.fr docker compose up -d --build
+services:
+  volumenu:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADRESSE: https://${DOMAINE:?Indiquez votre domaine}
+      PROXY: "1"
+    volumes: [donnees:/donnees]
+  caddy:
+    # Le HTTPS est obligatoire : sans lui, ni appareil photo ni réalité augmentée.
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAINE} --to volumenu:3000
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+volumes: { donnees: {}, caddy: {} }
