@@ -11,5 +11,14 @@ service cloud.firestore {
       allow read, delete: if bande();
       allow create, update: if bande() && id.size() < 60 && request.resource.data.size() < 60;
     }
+    // L'app Frigo (dossier frigo/) : même principe, une famille par code.
+    match /familles/{code}/{collection}/{id} {
+      function famille() {
+        return code.matches('^[A-HJ-NP-Z2-9]{16}$')
+          && collection in ['membres', 'messages', 'taches', 'jours', 'courses', 'habitudes', 'reglages'];
+      }
+      allow read, delete: if famille();
+      allow create, update: if famille() && id.size() < 60 && request.resource.data.size() < 60;
+    }
   }
 }

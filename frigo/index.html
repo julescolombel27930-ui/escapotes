@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Frigo</title>
+<meta name="description" content="La porte du frigo de la famille : les tâches, le planning, la discussion, et quoi prendre pour qui aux courses.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1b2350" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/favicon-48.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frigo">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="css/frigo.css">
+</head>
+<body>
+<div id="entree" hidden></div>
+<div id="appli" hidden>
+ <header id="haut"></header>
+ <main>
+  <div id="bandeau"></div>
+  <section id="v-frigo" aria-label="Le frigo"></section>
+  <section id="v-planning" aria-label="Planning" hidden></section>
+  <section id="v-courses" aria-label="Courses" hidden>
+   <form id="ajout" class="papier" autocomplete="off">
+    <label for="article">Qu’est-ce qu’il faut ?</label>
+    <div class="barre"><input id="article" type="text" maxlength="400" enterkeyhint="done" placeholder="lait, pain, thé vert"><button class="btn fort" type="submit">Ajouter</button></div>
+    <div id="idees" class="puces"></div>
+    <p class="libelle">Pour qui ?</p>
+    <div id="pourqui"></div>
+   </form>
+   <div id="sortie"></div>
+   <div id="liste"></div>
+  </section>
+  <section id="v-discussion" aria-label="Discussion" hidden>
+   <div id="fil" role="log" aria-label="Messages"></div>
+   <form id="ecrire" autocomplete="off"><textarea id="message" rows="1" maxlength="2000" aria-label="Ton message" placeholder="Écris à la famille"></textarea><button class="btn fort rond" type="submit" aria-label="Envoyer"></button></form>
+  </section>
+ </main>
+ <nav id="onglets" aria-label="Sections"></nav>
+</div>
+<dialog id="feuille" aria-label="Fenêtre"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="../js/config.js"></script>
+<script src="../lib/firebase-app-compat.js"></script>
+<script src="../lib/firebase-firestore-compat.js"></script>
+<script src="js/calcul.js"></script>
+<script src="js/rayons.js"></script>
+<script src="js/base.js"></script>
+<script src="js/exemple.js"></script>
+<script src="js/appli.js"></script>
+</body>
+</html>

@@ -12,6 +12,8 @@ Les sons et les musiques de chaque pays sont fabriqués par `js/sons.js`, sans f
 
 Après une modification, changer le numéro `V` dans `sw.js` : les téléphones se mettent alors à jour tout seuls.
 
+Une deuxième app vit dans ce dépôt : [Frigo](frigo/), pour les tâches, le planning et les courses d'une famille. Elle utilise la même base.
+
 Les étapes 1 et 2 sont déjà faites pour cette app. Elles servent à refaire l'installation ailleurs.
 
 ## 1. Mettre l'app en ligne

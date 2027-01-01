@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Frigo",
+  "short_name": "Frigo",
+  "description": "La porte du frigo de la famille : les tâches, le planning, la discussion, et quoi prendre pour qui aux courses.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffd23f",
+  "theme_color": "#ffd23f",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-marges-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Courses", "url": "./#courses" },
+    { "name": "Planning", "url": "./#planning" }
+  ]
+}
