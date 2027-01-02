@@ -4,7 +4,7 @@ La porte du frigo d'une famille : qui fait quoi, quand, et quoi prendre pour qui
 
 C'est une app web installable, comme Escapotes. Pas de compte à créer : on ouvre le lien d'invitation et on touche son prénom.
 
-**L'app : https://julescolombel27930-ui.github.io/escapotes/frigo/** (une fois sur la branche `main`)
+**L'app : https://julescolombel27930-ui.github.io/escapotes/frigo/**
 
 ## Ce qu'elle fait
 
@@ -22,8 +22,8 @@ Elle marche sans réseau et envoie tout au retour de la connexion.
 
 ## Mise en route
 
-1. Mettre le dossier sur la branche `main`. GitHub Pages est déjà réglé.
-2. Ouvrir la [console Firebase](https://console.firebase.google.com), projet **escapotes**, puis **Firestore Database**, onglet **Règles**. Remplacer tout le texte par [`firestore.rules`](../firestore.rules), puis **Publier**.
+1. Le dossier est sur la branche `main`, GitHub Pages le met en ligne tout seul. C’est déjà fait.
+2. Ouvrir les [règles de la base](https://console.firebase.google.com/project/escapotes/firestore/rules) (Firestore Database, onglet **Règles**). Remplacer tout le texte par [`firestore.rules`](../firestore.rules), puis **Publier**.
 
 Tant que l'étape 2 n'est pas faite, l'app garde tout sur le téléphone et l'écrit en haut de l'écran. Elle envoie tout dès que les règles sont publiées.
 
@@ -32,5 +32,5 @@ Tant que l'étape 2 n'est pas faite, l'app garde tout sur le téléphone et l'é
 ## Modifier
 
 - `js/calcul.js` : dates, répétitions, tours. `js/rayons.js` : produits et rayons. Tests : `node --test frigo/tests/*.test.js`
-- `js/base.js` : synchro. `js/appli.js` : écrans. `js/exemple.js` : la famille d'exemple.
+- `js/base.js` : synchro. `js/appli.js` : écrans.
 - Après une modification, changer le numéro `V` dans `sw.js` : les téléphones se mettent à jour tout seuls.

@@ -1,5 +1,5 @@
 // Données de la famille. Une famille a un code secret, sa seule clé : qui l'a voit et modifie tout, qui ne l'a pas ne voit rien.
-// Modes : vide (pas de famille), attente, partage (base en ligne), local (ce téléphone seulement), exemple (rien n'est gardé).
+// Modes : vide (pas de famille), attente, partage (base en ligne), local (ce téléphone seulement).
 const Base = (() => {
   const COLS = ['membres', 'messages', 'taches', 'jours', 'courses', 'habitudes', 'reglages'];
   const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CODE = 'frigo-code', LOCAL = 'frigo-local', MOI = 'frigo-moi';
@@ -37,7 +37,7 @@ const Base = (() => {
     id: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     lien() { return location.origin + location.pathname + '#famille-' + joli(this.code) },
 
-    jeSuis(id) { this.moi = id; if (this.mode !== 'exemple' && this.code) ecris(MOI, { [this.code]: id }); this.emet() },
+    jeSuis(id) { this.moi = id; if (this.code) ecris(MOI, { [this.code]: id }); this.emet() },
 
     // Tout départ passe par une copie sur ce téléphone, envoyée dès que la base répond : on peut créer sa famille sans réseau
     creer(donnees, moi) { const code = nouveau(); ecris(LOCAL, { code, d: { ...vide(), ...donnees } }); ecris(MOI, { [code]: moi }); this.ouvrir(code) },
@@ -72,7 +72,6 @@ const Base = (() => {
     arreter() { tour++; clearTimeout(minuteur); for (const f of coupe) try { f() } catch {} coupe = []; ref = null },
     fermer() { this.arreter(); this.mode = 'vide'; this.code = ''; this.moi = null; this.raison = ''; this.d = vide() },
     quitter() { this.fermer(); ecris(CODE, null); ecris(LOCAL, null); ecris(MOI, null); cookie(''); this.emet() },
-    exemple(d, moi) { this.fermer(); this.mode = 'exemple'; this.d = { ...vide(), ...d }; this.moi = moi; this.emet() },
 
     pose(c, id, v) { v = net(v); this.d[c] = { ...this.d[c], [id]: v }; this.ecrire(c, r => r.doc(id).set(v)); return id },
     change(c, id, v) {

@@ -2,7 +2,7 @@
 // Changer ce numéro à chaque mise en ligne : les téléphones voient alors la nouvelle version
 const V = 'frigo-1';
 const FIXE = /\/(lib|icones)\//;
-const BASE = ['./', 'manifest.webmanifest', 'css/frigo.css', 'js/calcul.js', 'js/rayons.js', 'js/base.js', 'js/exemple.js', 'js/appli.js', '../js/config.js', '../lib/firebase-app-compat.js', '../lib/firebase-firestore-compat.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png', 'icones/favicon-48.png'];
+const BASE = ['./', 'manifest.webmanifest', 'css/frigo.css', 'js/calcul.js', 'js/rayons.js', 'js/base.js', 'js/appli.js', '../js/config.js', '../lib/firebase-app-compat.js', '../lib/firebase-firestore-compat.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png', 'icones/favicon-48.png'];
 const ouvre = () => caches.open(V);
 self.addEventListener('install', e => e.waitUntil(ouvre().then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('frigo-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
