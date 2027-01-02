@@ -380,6 +380,13 @@ $('#entree').addEventListener('submit', e => {
   }
 });
 
+// Deux touchers rapides au même endroit : l'iPhone zoome parfois malgré touch-action, on annule donc le second. Les boutons, les champs et le code à copier gardent les deux
+let tape = null;
+addEventListener('touchend', e => {
+  const c = e.changedTouches[0], p = tape; tape = e.touches.length || !c ? null : { t: e.timeStamp, x: c.clientX, y: c.clientY };
+  if (p && tape && tape.t - p.t < 400 && Math.hypot(tape.x - p.x, tape.y - p.y) < 45 && e.cancelable && !e.target.closest?.('button,a,input,select,textarea,label,.code')) e.preventDefault();
+}, { passive: false });
+
 /* ---------- Départ ---------- */
 function adresse() {
   const m = location.hash.match(/^#famille-(.+)$/i);

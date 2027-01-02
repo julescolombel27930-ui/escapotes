@@ -2,7 +2,8 @@
 :root{color-scheme:light;--porte:#ffd23f;--porte2:#f4bb17;--creux:#c98f00;--papier:#fff;--encre:#1d1b22;--doux:#625e6b;--trait:#e6e3ea;--champ:#f2f0f5;--bleu:#1f4fe0;--surbleu:#fff;--rouge:#c92a1b;--vert:#12794a;--ombre:0 2px 0 rgba(120,80,0,.18),0 10px 22px -12px rgba(90,60,0,.45);--l0:#c92a1b;--l1:#2050d8;--l2:#12794a;--l3:#c81f72;--t:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;--nav:66px}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--porte:#1b2350;--porte2:#131a3e;--creux:#070b1f;--papier:#28326a;--encre:#f7f4ea;--doux:#bdc1de;--trait:#3d4884;--champ:#1c2453;--bleu:#9db8ff;--surbleu:#10163a;--rouge:#ff9a8a;--vert:#7fe0ad;--denuit:#f7f4ea;--l0:#ff6b57;--l1:#7ea4ff;--l2:#4fd08d;--l3:#ff7cb8;--ombre:0 2px 0 rgba(0,0,0,.25),0 10px 22px -12px rgba(0,0,0,.6)}}
 :root[data-theme=dark]{color-scheme:dark;--porte:#1b2350;--porte2:#131a3e;--creux:#070b1f;--papier:#28326a;--encre:#f7f4ea;--doux:#bdc1de;--trait:#3d4884;--champ:#1c2453;--bleu:#9db8ff;--surbleu:#10163a;--rouge:#ff9a8a;--vert:#7fe0ad;--denuit:#f7f4ea;--l0:#ff6b57;--l1:#7ea4ff;--l2:#4fd08d;--l3:#ff7cb8;--ombre:0 2px 0 rgba(0,0,0,.25),0 10px 22px -12px rgba(0,0,0,.6)}
-*{box-sizing:border-box;min-width:0}
+/* Toucher deux fois vite ne zoome plus la page. Le défilement et le zoom à deux doigts restent */
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}
 html,body{margin:0;min-height:100%}
 body{background:var(--porte);color:var(--encre);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul{list-style:none}[hidden]{display:none!important}

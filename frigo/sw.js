@@ -1,6 +1,6 @@
 // L'app s'ouvre sans réseau. Le code est pris en ligne d'abord, pour que chacun ait toujours la dernière version.
 // Changer ce numéro à chaque mise en ligne : les téléphones voient alors la nouvelle version
-const V = 'frigo-1';
+const V = 'frigo-2';
 const FIXE = /\/(lib|icones)\//;
 const BASE = ['./', 'manifest.webmanifest', 'css/frigo.css', 'js/calcul.js', 'js/rayons.js', 'js/base.js', 'js/appli.js', '../js/config.js', '../lib/firebase-app-compat.js', '../lib/firebase-firestore-compat.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png', 'icones/favicon-48.png'];
 const ouvre = () => caches.open(V);
